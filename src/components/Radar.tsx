@@ -18,21 +18,21 @@ const shape = (values: GateAverage[]) => values.map((v, i) => point(i, v.average
 export function Radar({ primary, comparison }: { primary: GateAverage[]; comparison?: GateAverage[] }) {
   return (
     <div className="radar">
-      <svg role="img" aria-label={strings.map.radarAria} width="270" height="246" viewBox="10 14 280 262">
-        <polygon points={ring(5)} fill="var(--surface-raised)" stroke="var(--line-strong)" strokeWidth="1.2" strokeLinejoin="round" />
-        <polygon points={ring(2.5)} fill="none" stroke="var(--line)" strokeWidth="1" strokeLinejoin="round" />
-        <g stroke="var(--line)" strokeWidth="1">
+      <svg role="img" aria-label={strings.map.radarAria} width="300" height="273" viewBox="10 14 280 262">
+        <polygon points={ring(5)} fill="var(--color-white)" stroke="var(--color-path-rest)" strokeWidth="1.2" strokeLinejoin="round" />
+        <polygon points={ring(2.5)} fill="none" stroke="var(--color-line)" strokeWidth="1" strokeLinejoin="round" />
+        <g stroke="var(--color-line)" strokeWidth="1">
           {Array.from({ length: 7 }, (_, i) => {
             const [x, y] = point(i, 5);
             return <line key={i} x1={CENTER} y1={CENTER} x2={x.toFixed(1)} y2={y.toFixed(1)} />;
           })}
         </g>
         {comparison && (
-          <polygon points={shape(comparison)} fill="none" stroke="var(--ink-muted)" strokeWidth="1.5" strokeDasharray="5 4" strokeLinejoin="round" />
+          <polygon points={shape(comparison)} fill="none" stroke="var(--color-muted)" strokeWidth="1.8" strokeDasharray="5 4" strokeLinejoin="round" />
         )}
-        <g className="grow">
-          <polygon points={shape(primary)} fill="var(--sky)" fillOpacity="0.55" stroke="var(--accent)" strokeWidth="2" strokeLinejoin="round" />
-          <g fill="var(--accent)" stroke="var(--surface-raised)" strokeWidth="1.5">
+        <g className="radar-shape">
+          <polygon points={shape(primary)} fill="var(--color-cyan)" fillOpacity="0.18" stroke="var(--color-navy)" strokeWidth="2.5" strokeLinejoin="round" />
+          <g fill="var(--color-navy)" stroke="var(--color-white)" strokeWidth="1.5">
             {primary.map((v, i) => {
               const [x, y] = point(i, v.average ?? 0);
               return <circle key={v.gate.number} cx={x.toFixed(1)} cy={y.toFixed(1)} r="4.5" />;

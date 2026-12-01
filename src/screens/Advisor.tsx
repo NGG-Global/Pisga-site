@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { delay, Icon, LoadError, Loading, PageTitle, Tag } from '../components/ui';
+import { FileText, Send } from 'lucide-react';
+import { Page } from '../components/Shell';
+import { ICON, LoadError, Loading, PageTitle, Tag } from '../components/ui';
 import { strings } from '../content/strings';
 import { api } from '../data';
 import { useSettings } from '../data/hooks';
@@ -68,64 +70,72 @@ function Chat({ opening, suggestions }: { opening: string; suggestions: string[]
 
   return (
     <>
-      <main className="app-main app-main--tight">
-        <PageTitle title={a.title}>
-          <span className="meta">{a.privacy}</span>
-        </PageTitle>
-        {opening && (
-          <div className="bubble bubble--advisor rise" style={delay(160)}>
-            {opening}
+      <div className="chat-head">
+        <div>
+          <span className="chat-head__avatar" aria-hidden="true">
+            <img src={brand.graphics.ridge} alt="" />
+          </span>
+          <div className="stack">
+            <h1>{a.title}</h1>
+            <span className="small muted">{a.privacy}</span>
           </div>
-        )}
-        {conversation.messages.length === 0 && suggestions.length > 0 && (
-          <div className="chips rise" style={delay(320)}>
-            {suggestions.map((text) => (
-              <button key={text} type="button" className="chip" onClick={() => conversation.ask(text)}>
-                {text}
-              </button>
-            ))}
-          </div>
-        )}
-        {conversation.messages.map((message, i) =>
-          message.role === 'user' ? (
-            <div key={i} className="bubble bubble--user rise">
-              {message.text}
+        </div>
+      </div>
+      <main className="app-main chat">
+        <div className="container">
+          {opening && <div className="bubble bubble--advisor rise">{opening}</div>}
+          {conversation.messages.length === 0 && suggestions.length > 0 && (
+            <div className="chips rise">
+              {suggestions.map((text) => (
+                <button key={text} type="button" className="pill" onClick={() => conversation.ask(text)}>
+                  {text}
+                </button>
+              ))}
             </div>
-          ) : (
-            <div key={i} className="bubble bubble--advisor rise">
-              <span style={{ whiteSpace: 'pre-wrap' }}>{message.text}</span>
-              {message.sources && message.sources.length > 0 && (
-                <span className="bubble__source">
-                  <Icon name="document" />
-                  {a.source(message.sources.join(' · '))}
-                </span>
-              )}
+          )}
+          {conversation.messages.map((message, i) =>
+            message.role === 'user' ? (
+              <div key={i} className="bubble bubble--user rise">
+                {message.text}
+              </div>
+            ) : (
+              <div key={i} className="bubble bubble--advisor rise">
+                <span className="pre">{message.text}</span>
+                {message.sources && message.sources.length > 0 && (
+                  <span className="bubble__source">
+                    <FileText {...ICON} />
+                    {a.source(message.sources.join(' · '))}
+                  </span>
+                )}
+              </div>
+            ),
+          )}
+          {conversation.typing && (
+            <div className="typing rise" role="status" aria-label={a.typing}>
+              <span className="dot" />
+              <span className="dot" style={{ animationDelay: '200ms' }} />
+              <span className="dot" style={{ animationDelay: '400ms' }} />
             </div>
-          ),
-        )}
-        {conversation.typing && (
-          <div className="card typing rise" role="status" aria-label={a.typing}>
-            <span className="dot" />
-            <span className="dot" style={delay(200)} />
-            <span className="dot" style={delay(400)} />
-          </div>
-        )}
-        {conversation.failed && (
-          <p className="note note--error" role="alert">
-            {a.failed}
-          </p>
-        )}
-        <div ref={end} />
+          )}
+          {conversation.failed && (
+            <p className="note note--error" role="alert">
+              {a.failed}
+            </p>
+          )}
+          <div ref={end} />
+        </div>
       </main>
-      <form className="composer" onSubmit={submit}>
-        <label htmlFor="advisor-message" className="sr-only">
-          {a.inputLabel}
-        </label>
-        <input id="advisor-message" className="input" type="text" autoComplete="off" placeholder={a.placeholder} value={draft} onChange={(e) => setDraft(e.target.value)} />
-        <button type="submit" className="btn btn--primary" disabled={conversation.typing || draft.trim() === ''}>
-          {a.send}
-        </button>
-      </form>
+      <div className="composer">
+        <form onSubmit={submit}>
+          <label htmlFor="advisor-message" className="sr-only">
+            {a.inputLabel}
+          </label>
+          <input id="advisor-message" type="text" autoComplete="off" placeholder={a.placeholder} value={draft} onChange={(e) => setDraft(e.target.value)} />
+          <button type="submit" className="icon-btn" aria-label={a.send} disabled={conversation.typing || draft.trim() === ''}>
+            <Send {...ICON} />
+          </button>
+        </form>
+      </div>
     </>
   );
 }
@@ -138,24 +148,19 @@ export function Advisor() {
     return <Chat opening={settings.data.advisorOpeningMessage} suggestions={settings.data.advisorSuggestedQuestions.filter((q) => q.trim() !== '')} />;
   }
   return (
-    <main className="app-main">
+    <Page narrow>
       <PageTitle title={a.title}>
-        <span className="meta">{a.privacy}</span>
+        <p className="muted">{a.privacy}</p>
       </PageTitle>
       {settings.isPending && <Loading />}
       {settings.isError && <LoadError onRetry={() => void settings.refetch()} />}
       {settings.data && (
-        <section className="card stack" style={{ padding: 0, overflow: 'hidden' }}>
-          <div className="banner banner--lg">
-            <img className="plane" src={brand.logos.programmeSymbol} alt="" />
-          </div>
-          <div className="stack stack--10 start rise" style={{ ...delay(600), padding: 20 }}>
-            <Tag tone="muted">{a.soonTag}</Tag>
-            <strong style={{ fontSize: 24, fontWeight: 600, lineHeight: 1.3 }}>{a.soonTitle}</strong>
-            <span className="muted">{a.soonText}</span>
-          </div>
+        <section className="card stack gap-3 start">
+          <Tag tone="soon">{a.soonTag}</Tag>
+          <h2 className="h3">{a.soonTitle}</h2>
+          <p className="muted">{a.soonText}</p>
         </section>
       )}
-    </main>
+    </Page>
   );
 }

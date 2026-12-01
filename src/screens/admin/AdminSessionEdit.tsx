@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { useParams } from 'react-router-dom';
-import { BackLink, Icon, LoadError, Loading } from '../../components/ui';
+import { ArrowRight, FileText } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ICON, LoadError, Loading } from '../../components/ui';
 import { strings } from '../../content/strings';
 import { useGates, useRemoveMaterial, useSaveSession, useSessions, useUploadMaterial } from '../../data/hooks';
 import type { Gate, Session, SessionStatus } from '../../data/types';
@@ -43,8 +45,8 @@ function DetailsForm({ session, gates }: { session: Session; gates: Gate[] }) {
   }
 
   return (
-    <form className="card stack stack--16" onSubmit={submit}>
-      <h2 className="h2">{a.heading(session.number)}</h2>
+    <form className="card stack gap-5" onSubmit={submit}>
+      <h2 className="h3">{a.heading(session.number)}</h2>
       <div className="form-grid form-grid--2">
         <div className="field">
           <label htmlFor="s-title">{a.title}</label>
@@ -83,12 +85,12 @@ function DetailsForm({ session, gates }: { session: Session; gates: Gate[] }) {
         <label htmlFor="s-description">{a.description}</label>
         <textarea id="s-description" className="textarea" value={description} onChange={(e) => setDescription(e.target.value)} />
       </div>
-      <fieldset className="stack stack--8" style={{ border: 0, padding: 0, margin: 0 }}>
-        <legend className="field__label" style={{ padding: 0, marginBottom: 8 }}>{a.speakers}</legend>
+      <fieldset className="stack gap-3" style={{ border: 0, padding: 0, margin: 0 }}>
+        <legend className="field__label" style={{ padding: 0, marginBottom: 12 }}>{a.speakers}</legend>
         {speakers.map((name, i) => (
           <div key={i} className="inline">
             <input className="input" aria-label={`${a.speakerName} ${i + 1}`} value={name} onChange={(e) => setSpeakers(speakers.map((s, j) => (j === i ? e.target.value : s)))} />
-            <button type="button" className="btn btn--outline" onClick={() => setSpeakers(speakers.filter((_, j) => j !== i))}>
+            <button type="button" className="btn btn--secondary" onClick={() => setSpeakers(speakers.filter((_, j) => j !== i))}>
               {strings.common.remove}
             </button>
           </div>
@@ -126,22 +128,22 @@ function MaterialsForm({ session }: { session: Session }) {
   }
 
   return (
-    <section className="card stack stack--16">
-      <h2 className="h2">{a.materials}</h2>
+    <section className="card stack gap-5">
+      <h2 className="h3">{a.materials}</h2>
       {session.materials.length === 0 ? (
-        <p className="meta">{a.noMaterials}</p>
+        <p className="small muted">{a.noMaterials}</p>
       ) : (
         <div className="rows">
           {session.materials.map((m) => (
             <div key={m.id} className="admin-row">
-              <Icon name="document" size={20} />
+              <FileText {...ICON} />
               <span className="admin-row__text">
                 {m.title}
-                {m.fileExt && <span className="meta ltr" style={{ alignSelf: 'flex-start' }}>{m.fileExt.toUpperCase()}</span>}
+                {m.fileExt && <span className="label ltr" style={{ alignSelf: 'flex-start' }}>{m.fileExt.toUpperCase()}</span>}
               </span>
               <button
                 type="button"
-                className="btn btn--outline"
+                className="btn btn--secondary"
                 disabled={remove.isPending}
                 onClick={() => {
                   if (window.confirm(a.removeConfirm(m.title))) remove.mutate(m, { onError: (e) => setError(errorText(e)) });
@@ -153,7 +155,7 @@ function MaterialsForm({ session }: { session: Session }) {
           ))}
         </div>
       )}
-      <form className="stack stack--12" onSubmit={submit}>
+      <form className="stack gap-4" onSubmit={submit}>
         <div className="form-grid form-grid--2">
           <div className="field">
             <label htmlFor="m-title">{a.materialTitle}</label>
@@ -161,7 +163,7 @@ function MaterialsForm({ session }: { session: Session }) {
           </div>
           <div className="field">
             <label htmlFor="m-file">{a.materialFile}</label>
-            <input key={inputKey} id="m-file" className="input" style={{ paddingTop: 9 }} type="file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+            <input key={inputKey} id="m-file" className="input" style={{ paddingTop: 12 }} type="file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
           </div>
         </div>
         {error && (
@@ -169,7 +171,7 @@ function MaterialsForm({ session }: { session: Session }) {
             {error}
           </p>
         )}
-        <button type="submit" className="btn btn--outline" style={{ alignSelf: 'flex-start' }} disabled={upload.isPending || !file || !title.trim()}>
+        <button type="submit" className="btn btn--secondary" style={{ alignSelf: 'flex-start' }} disabled={upload.isPending || !file || !title.trim()}>
           {upload.isPending ? a.uploading : a.upload}
         </button>
       </form>
@@ -185,10 +187,13 @@ export function AdminSessionEdit() {
 
   return (
     <>
-      <BackLink to="/admin/sessions">{strings.admin.backToList}</BackLink>
+      <Link className="link" style={{ alignSelf: 'flex-start' }} to="/admin/sessions">
+        <ArrowRight {...ICON} />
+        {strings.admin.backToList}
+      </Link>
       {(sessions.isPending || gates.isPending) && <Loading />}
       {(sessions.isError || gates.isError) && <LoadError onRetry={() => void Promise.all([sessions.refetch(), gates.refetch()])} />}
-      {sessions.data && !session && <p className="meta">{strings.sessions.notFound}</p>}
+      {sessions.data && !session && <p className="small muted">{strings.sessions.notFound}</p>}
       {session && gates.data && (
         <>
           <DetailsForm key={`d-${session.number}`} session={session} gates={gates.data} />

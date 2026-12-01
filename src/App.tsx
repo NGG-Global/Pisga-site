@@ -11,7 +11,9 @@ import { JournalExport } from './screens/JournalExport';
 import { LeadershipMap } from './screens/LeadershipMap';
 import { ForgotPassword, Login, NoAccess, ResetPassword } from './screens/Login';
 import { Mapping } from './screens/Mapping';
+import { Materials } from './screens/Materials';
 import { NotFound } from './screens/NotFound';
+import { Profile } from './screens/Profile';
 import { Project } from './screens/Project';
 import { SessionDetail } from './screens/SessionDetail';
 import { Sessions } from './screens/Sessions';
@@ -29,7 +31,9 @@ const AdminAdvisor = lazy(() => admin().then((m) => ({ default: m.AdminAdvisor }
 function Centered({ children }: { children: ReactNode }) {
   return (
     <div className="app">
-      <main className="app-main">{children}</main>
+      <main className="app-main">
+        <div className="container container--narrow">{children}</div>
+      </main>
     </div>
   );
 }
@@ -68,27 +72,31 @@ export function App() {
           <Route index element={<Home />} />
           <Route path="sessions" element={<Sessions />} />
           <Route path="sessions/:number" element={<SessionDetail />} />
+          <Route path="materials" element={<Materials />} />
+          <Route path="profile" element={<Profile />} />
           <Route path="project" element={<Project />} />
           <Route element={<Only allow={isParticipant} />}>
             <Route path="journal" element={<Journal />} />
-            <Route path="advisor" element={<Advisor />} />
           </Route>
           <Route path="*" element={<NotFound />} />
         </Route>
 
         <Route element={<Only allow={isParticipant} />}>
+          <Route element={<Shell tabs ownMobileHeader />}>
+            <Route path="advisor" element={<Advisor />} />
+          </Route>
           <Route element={<Shell />}>
             <Route path="journal/mapping/:round" element={<Mapping />} />
             <Route path="journal/map" element={<LeadershipMap />} />
             <Route path="journal/export" element={<JournalExport />} />
           </Route>
-          <Route element={<Shell flat />}>
+          <Route element={<Shell />}>
             <Route path="journal/station/:number" element={<Station />} />
           </Route>
         </Route>
 
         <Route element={<Only allow={isStaff} />}>
-          <Route element={<Shell tabs wide />}>
+          <Route element={<Shell tabs />}>
             <Route path="admin" element={<AdminLayout />}>
               <Route index element={<Navigate to="sessions" replace />} />
               <Route path="sessions" element={<AdminSessions />} />

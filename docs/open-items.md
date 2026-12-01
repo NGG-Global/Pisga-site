@@ -12,8 +12,9 @@ decision, and the questions that were already open in the design hand-off.
 | Database scripts on Supabase | Verified on local PostgreSQL 16 with stand-ins for Supabase's `auth` and `storage` schemas. Not yet applied to a Supabase project |
 | Provisioning script | Only `--dry-run` has been run |
 | Advisor Edge Function | Placeholder. Not implemented, not deployed, not tested |
-| Cloudflare deployment | Configuration written and checked with Wrangler's local emulation. The Worker connected to the repository has not yet built successfully; its build command and build variables must be set in the dashboard (`docs/deployment-cloudflare.md`) |
-| Brand typeface | No licensed Ploni files yet. A copy marked "free for personal use" from a download site must not be used for this site; a web licence from the foundry is required. The interface is set in Heebo until then |
+| Cloudflare deployment | Live at the Worker's `workers.dev` address since 19.11.2026. No custom domain yet |
+| Supabase data access | Database scripts applied and verified by count on the project; sign-up disabled; `pisga` schema exposed. The screens have still not been run against it with a participant account |
+| Brand typeface | No licensed Ploni web files yet. The OTF files supplied with both design packages are byte-identical to a download marked "free for personal use"; they were not added to the repository (which is public) or to the site. The design system states that NGG holds a licence for internal use; whether it covers serving the typeface on this website needs confirming with the foundry. The interface is set in Assistant, the documented fallback, until then |
 | Accessibility | Built to the hand-off's rules (44px targets, focus ring, real controls, text alternatives for charts). No screen-reader or formal audit has been done |
 | Automated browser tests, continuous integration | Not set up. Screens were checked by scripted browser runs during the build, in demo mode |
 | Editing a session's speakers | The list is replaced in two database calls, not one transaction. A failure between them would leave the session without speakers until saved again |
@@ -33,72 +34,102 @@ They are stated here so that they can be confirmed or changed.
 2. **The GitHub repository is public.** Brand files and programme details in it are visible
    to anyone. A decision on visibility is needed before further material is added.
 
-### Roles and navigation
+### Design system (redesign of December 2026)
 
-3. Tabs follow the role table: participants see all five tabs; the two staff roles see home,
-   sessions, project and `ניהול תוכן`; mentors see home, sessions and project. Journal,
-   questionnaire and advisor are closed to non-participants, in the interface and in the
-   database.
-4. A sign-out link was added at the foot of the home screen. The design has none.
-5. On screens wider than a phone the app is shown as a centred phone-width column. The
-   content-management area uses a wider column.
+The interface was restyled to the design system derived from the "פסגה – המסע הניהולי" logo.
+That system draws four screens (login, home, my journey, advisor) and names three more as
+"not drawn yet". The points below are where the build had to decide.
+
+3. **Navigation follows the design system.** Desktop header: בית, המסע שלי, מפגשים, חומרי
+   למידה, היועץ האישי, with the profile behind the avatar. Mobile tab bar: בית, המסע, חומרים,
+   היועץ, פרופיל. On mobile the sessions are reached from the home and journey screens and
+   from the profile. Staff see ניהול תוכן in place of the journey and advisor; mentors see
+   neither.
+4. **"המסע שלי" holds the former journal.** Journey map, progress, north star, mapping,
+   and the stations with their reflections are on that screen.
+5. **The project has no place in the new navigation.** It is empty by decision; it is linked
+   from the journey screen and from the profile.
+6. **Not built, although drawn:** the notifications button (the site has no notifications)
+   and the microphone button in the advisor (voice is an open decision and the microphone is
+   disabled by the site's security policy). A button that does nothing was not added.
+7. **Not built, although drawn:** the footer link "פנייה לצוות התוכנית". No contact address
+   has been supplied.
+8. **Journey map with twelve stations.** The mock-ups show six. With twelve, markers are
+   drawn slightly smaller and only the next session and the summit are labelled; the list
+   under the map names every station. The path starts at the first session and the summit
+   is session 12.
+9. **"המשימה הבאה" on the home screen** shows the mapping questionnaire while it is open,
+   with its progress, and afterwards the latest reflection not yet written.
+10. **"הוספה ליומן"** downloads an all-day calendar entry for the session (the programme has
+    no timetable).
+11. **"חומרי למידה"** lists the documents of all sessions, filtered by session. The type
+    shown (מצגת, מסמך, סרטון, קובץ) is taken from the file extension.
+12. **Profile** shows name, e-mail and role, links to the sessions and the project, and
+    the sign-out button.
+13. **Screens without a drawing** (sessions, session page, materials, profile, questionnaire,
+    leadership map, reflection, export, content management) were built from the system's
+    components.
+14. **Suggestion pills in the advisor are 44 px high**, not 40 px as in the component table,
+    to keep the system's own 44 px touch-target rule.
+15. **Status tags.** "הושלם", "הבא", "בקרוב" describe where a session stands. The former
+    amber and green tags were replaced by the system's three tag styles.
 
 ### Sessions
 
-6. A session counts as completed when staff mark it completed, or automatically from the
+16. A session counts as completed when staff mark it completed, or automatically from the
    day after its date.
-7. The "next session" is the lowest-numbered session not yet completed, even if its date is
+17. The "next session" is the lowest-numbered session not yet completed, even if its date is
    undetermined; the home card then says the date is not yet set. On the day itself the card
    reads `היום`, the day before `מחר`.
-8. Missing details are worded `נושא המפגש: טרם נקבע`, `תאריך: טרם נקבע`,
+18. Missing details are worded `נושא המפגש: טרם נקבע`, `תאריך: טרם נקבע`,
    `מיקום ומרצים אורחים: טרם נקבע`.
-9. Session 02 was seeded as `Leaving Gravity · ODT`, gate 01, as it appears in the screens.
+19. Session 02 was seeded as `Leaving Gravity · ODT`, gate 01, as it appears in the screens.
 
 ### Mapping questionnaire
 
-10. Staff publish the questionnaire with a switch; it can be published only when all fourteen
+20. Staff publish the questionnaire with a switch; it can be published only when all fourteen
     statements and the open question exist. Until then participants see `בהכנה`.
-11. Answers save one by one. When the participant finishes, the round is locked and cannot
+21. Answers save one by one. When the participant finishes, the round is locked and cannot
     be edited ("filled once").
-12. The opening round does not close on the date of session 1; it stays available until it
+22. The opening round does not close on the date of session 1; it stays available until it
     is completed. The closing round opens on the date of session 12 and is titled
     `מיפוי סיום המסע`.
-13. `להיגד הקודם` and `להיגד הבא` links were added so that an answer can be reviewed before
+23. `להיגד הקודם` and `להיגד הבא` links were added so that an answer can be reviewed before
     finishing.
-14. On the leadership map the main button reads `חזרה ליומן המסע` rather than
-    `שמירה וחזרה ליומן`, because nothing remains to be saved at that point.
-15. With both rounds completed, the map shows the opening round as a dashed outline and the
+24. On the leadership map the main button reads `חזרה למסע שלי`; nothing remains to be
+    saved at that point.
+25. With both rounds completed, the map shows the opening round as a dashed outline and the
     closing round as the filled shape, with a worded legend and both averages in the list.
 
 ### Journal
 
-16. A station opens at 00:00 Israel time on its session's date. Reflection questions are
+26. A station opens at 00:00 Israel time on its session's date. Reflection questions are
     hidden from participants by the database until then.
-17. The north-star sentence is collected by a question of type `כוכב הצפון`, which staff
+27. The north-star sentence is collected by a question of type `כוכב הצפון`, which staff
     place in any session. One version is kept per session; the journal shows the latest.
-18. The reflection questions shown in design screen 10 were treated as illustrative and were
+28. The reflection questions shown in design screen 10 were treated as illustrative and were
     **not** loaded, because the hand-off states that the questions are not included.
-19. Station tags: `ייפתח ב־…` before the date, `פתוח לכתיבה` from the date, `נכתב` once
-    anything has been written.
-20. **Export** opens a print-ready summary (north star and its history, mapping averages and
+29. Each station shows the state of its reflection in words: `הרפלקציה תיפתח ב־…` before the
+    date, `הרפלקציה פתוחה לכתיבה` from the date, `הרפלקציה נכתבה` once anything has been written.
+30. **Export** opens a print-ready summary (north star and its history, mapping averages and
     open answers, reflection answers) and uses the browser's print dialog to save a PDF.
     It is produced on the participant's device; nothing is sent to a server.
-21. A reflection question that participants have already answered cannot be removed, only
+31. A reflection question that participants have already answered cannot be removed, only
     reworded.
 
 ### Advisor
 
-22. The advisor is switched off by default and shows a "being prepared" state. The
+32. The advisor is switched off by default and shows a "being prepared" state. The
     conversation screen is built and is visible in demo mode.
-23. Conversations are held in memory for the current visit only and are not stored,
+33. Conversations are held in memory for the current visit only and are not stored,
     pending the decisions on retention.
 
 ### Accounts
 
-24. Minimum password length is 10 characters (to be mirrored in Supabase).
-25. First-time password set-up uses the password-reset link. The screens for requesting a
+34. Minimum password length is 10 characters (to be mirrored in Supabase).
+35. First-time password set-up uses the password-reset link. The screens for requesting a
     link and setting a password were added; the design has none.
-26. A user of another NGG app who signs in without a Pisga membership sees a "no access"
+36. A user of another NGG app who signs in without a Pisga membership sees a "no access"
     notice and no data.
 
 ## 3. Wording awaiting approval
@@ -108,8 +139,11 @@ All interface copy is in `src/content/strings.ts`.
 - The Hebrew labels the hand-off marks as proposed (`יומן מסע`, `מיפוי נקודת היציאה`,
   `היועץ האישי`, `כוכב הצפון שלי`, `מפת המנהיגות שלי`).
 - Wording added during the build: password screens, error and save messages, the
-  closing-round labels, missing-detail labels, journal station tags, the export document,
-  the "being prepared" states, and the whole content-management area.
+  closing-round labels, missing-detail labels, reflection states, the export document,
+  the "being prepared" states, the task card, the materials and profile screens, and the
+  whole content-management area.
+- The design system's own wording was adopted where it gives any (login title and line,
+  home heading and intro, button labels, advisor subtitle, footer line).
 - Session titles in English (`Leaving Gravity`) remain as supplied; the conflict with the
   rule against English names on participant-facing surfaces is still open.
 
@@ -124,4 +158,4 @@ All interface copy is in `src/content/strings.ts`.
 | 5 | Is the journal required on 30.12.2026 | The journal is built; reflection questions for session 1 must be entered before that date |
 | 6 | E-mail service for password set-up and reset | Required before accounts are announced to participants |
 | 7 | The domain | Needed for Cloudflare Pages, for Supabase redirect URLs and for the advisor function's allowed origin |
-| 8 | The device participants mostly use | Desktop currently shows the phone layout in a centred column |
+| 8 | The device participants mostly use | Both phone and desktop layouts now exist |

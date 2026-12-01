@@ -30,8 +30,8 @@ function Form({ settings }: { settings: Settings }) {
   }
 
   return (
-    <form className="card stack stack--16" onSubmit={submit}>
-      <p className="meta">{a.intro}</p>
+    <form className="card stack gap-5" onSubmit={submit}>
+      <p className="small muted">{a.intro}</p>
       <label className="check">
         <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
         {a.enabled}

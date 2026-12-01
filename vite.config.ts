@@ -6,12 +6,13 @@ import { defineConfig, type Plugin } from 'vite';
 /**
  * The brand typeface (Ploni) is licensed and is not committed to the repository.
  * When the WOFF2 files are present in public/fonts, this plugin declares them.
- * When they are absent, nothing is declared and the fallback stack (Heebo) applies,
+ * When they are absent, nothing is declared and the fallback stack (Assistant) applies,
  * so the browser never requests a font file that does not exist.
  */
 const PLONI_WEIGHTS: Array<[number, string]> = [
   [300, 'PloniLight.woff2'],
   [400, 'PloniRegular.woff2'],
+  [500, 'PloniMedium.woff2'],
   [600, 'PloniDBold.woff2'],
   [700, 'PloniBold.woff2'],
 ];

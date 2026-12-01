@@ -1,6 +1,8 @@
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Radar } from '../components/Radar';
-import { BackLink, delay, LoadError, Loading, PageTitle } from '../components/ui';
+import { Page } from '../components/Shell';
+import { ICON, LoadError, Loading, PageTitle } from '../components/ui';
 import { strings } from '../content/strings';
 import { useGates, useMapping, useSessions, useSettings, useStatements } from '../data/hooks';
 import { pad2 } from '../lib/dates';
@@ -28,30 +30,35 @@ export function LeadershipMap() {
     : [];
 
   return (
-    <main className="app-main app-main--focused" style={{ gap: 10 }}>
-      <BackLink to="/journal">{strings.journal.back}</BackLink>
-      <PageTitle title={m.title} small />
+    <Page narrow footer={false}>
+      <Link className="link" to="/journal">
+        <ArrowRight {...ICON} />
+        {strings.journal.back}
+      </Link>
+      <PageTitle title={m.title} rule />
       {queries.some((q) => q.isError) && <LoadError onRetry={() => queries.forEach((q) => void q.refetch())} />}
       {!ready && !queries.some((q) => q.isError) && <Loading />}
       {ready && !startDone && !endDone && <p className="muted">{m.empty}</p>}
       {ready && (startDone || endDone) && (
         <>
-          <Radar primary={primary} comparison={both ? start : undefined} />
-          {both && (
-            <div className="legend" style={{ justifyContent: 'center' }}>
-              <span>
-                <i className="dashed" aria-hidden="true" />
-                {m.start}
-              </span>
-              <span>
-                <i aria-hidden="true" />
-                {m.end}
-              </span>
-            </div>
-          )}
-          <section className="card averages rows rise" style={delay(700)}>
+          <section className="card stack gap-4">
+            <Radar primary={primary} comparison={both ? start : undefined} />
             {both && (
-              <div className="meta">
+              <div className="legend">
+                <span>
+                  <i className="dashed" aria-hidden="true" />
+                  {m.start}
+                </span>
+                <span>
+                  <i aria-hidden="true" />
+                  {m.end}
+                </span>
+              </div>
+            )}
+          </section>
+          <section className="card averages rows">
+            {both && (
+              <div className="label">
                 <span />
                 <span>
                   {m.start} · {m.end}
@@ -61,29 +68,38 @@ export function LeadershipMap() {
             {primary.map((row, i) => (
               <div key={row.gate.number}>
                 <span>
-                  <strong className="num">{pad2(row.gate.number)}</strong> · {row.gate.title}
+                  <span className="num">{pad2(row.gate.number)}</span> · {row.gate.title}
                 </span>
                 <strong className="ltr">{both ? `${formatAverage(start[i].average)} · ${formatAverage(end[i].average)}` : formatAverage(row.average)}</strong>
               </div>
             ))}
           </section>
           {openAnswers.map(([round, label]) => (
-            <section key={round} className="panel stack stack--6 rise" style={delay(820)}>
-              <span className="caps muted">{both ? `${m.openAnswer} · ${label}` : m.openAnswer}</span>
-              <span className="meta">{settings.data.mappingOpenQuestion}</span>
-              <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{mapping.data.openAnswers[round]}</p>
+            <section key={round} className="card card--sky stack gap-2">
+              <span className="label">{both ? `${m.openAnswer} · ${label}` : m.openAnswer}</span>
+              <span className="small muted">{settings.data.mappingOpenQuestion}</span>
+              <p className="pre">{mapping.data.openAnswers[round]}</p>
             </section>
           ))}
-          {!endDone && isEndRoundOpen(sessions.data, getToday()) && settings.data.mappingPublished && (
-            <Link className="btn btn--outline" to="/journal/mapping/end">
-              {m.endCta}
-            </Link>
-          )}
         </>
       )}
-      <Link className="btn btn--primary" style={{ marginTop: 6 }} to="/journal">
-        {m.backCta}
-      </Link>
-    </main>
+      <div className="actions">
+        {ready && !endDone && startDone && isEndRoundOpen(sessions.data, getToday()) && settings.data.mappingPublished ? (
+          <>
+            <Link className="btn btn--primary" to="/journal/mapping/end">
+              {m.endCta}
+              <ArrowLeft {...ICON} />
+            </Link>
+            <Link className="btn btn--secondary" to="/journal">
+              {m.backCta}
+            </Link>
+          </>
+        ) : (
+          <Link className="btn btn--primary" to="/journal">
+            {m.backCta}
+          </Link>
+        )}
+      </div>
+    </Page>
   );
 }

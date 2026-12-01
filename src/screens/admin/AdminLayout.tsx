@@ -1,4 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom';
+import { Page } from '../../components/Shell';
 import { PageTitle } from '../../components/ui';
 import { strings } from '../../content/strings';
 import { UserFacingError } from '../../data/api';
@@ -13,25 +14,25 @@ export function AdminLayout() {
     ['advisor', a.tabs.advisor],
   ];
   return (
-    <main className="app-main">
-      <PageTitle title={a.title} rise={false}>
-        <span className="meta">{a.subtitle}</span>
+    <Page>
+      <PageTitle title={a.title}>
+        <p className="muted prose">{a.subtitle}</p>
       </PageTitle>
       <nav className="subtabs" aria-label={a.title}>
         {tabs.map(([to, label]) => (
-          <NavLink key={to} to={to}>
+          <NavLink key={to} to={to} className="pill">
             {label}
           </NavLink>
         ))}
       </nav>
       <Outlet />
-    </main>
+    </Page>
   );
 }
 
 export function SaveBar({ busy, saved, error, disabled, label }: { busy: boolean; saved: boolean; error: string | null; disabled?: boolean; label?: string }) {
   return (
-    <div className="stack stack--8">
+    <div className="stack gap-3 start">
       {error && (
         <p className="note note--error" role="alert">
           {error}
@@ -42,7 +43,7 @@ export function SaveBar({ busy, saved, error, disabled, label }: { busy: boolean
           {strings.admin.saved}
         </p>
       )}
-      <button type="submit" className="btn btn--primary" style={{ alignSelf: 'flex-start' }} disabled={busy || disabled}>
+      <button type="submit" className="btn btn--primary" disabled={busy || disabled}>
         {busy ? strings.common.saving : (label ?? strings.common.save)}
       </button>
     </div>

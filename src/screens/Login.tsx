@@ -1,8 +1,9 @@
+import { Lock, Mail } from 'lucide-react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { DemoStrip } from '../components/Shell';
-import { delay, Loading } from '../components/ui';
+import { ICON, Loading } from '../components/ui';
 import { strings } from '../content/strings';
 import { api } from '../data';
 import { UserFacingError } from '../data/api';
@@ -14,21 +15,34 @@ import { brand } from '../theme/brand';
 
 const MIN_PASSWORD = 10;
 
-/** The first-impression surface: gradient ground, the summit range, the stacked logo. */
-function EntryFrame({ children }: { children: ReactNode }) {
+/**
+ * The entry screens: a faint ridge at the top (the screen's one background motif), the logo,
+ * and at the foot the brush stroke with the parent-brand line.
+ */
+function EntryFrame({ title, intro, children }: { title: string; intro?: string; children: ReactNode }) {
   return (
     <div className="app">
       <DemoStrip />
-      <div className="login">
-        <img className="login__range plane" src={brand.graphics.rangeOnLight} alt="" />
-        <div className="login__top rise" style={delay(900)}>
-          <img src={brand.logos.client} alt={brand.clientName} />
-        </div>
-        <div className="login__body">
-          <img className="login__logo rise" style={delay(780)} src={brand.logos.programmeStacked} alt={`${brand.programmeName}, ${brand.tagline}`} />
+      <main className="entry">
+        <img className="entry__ridge" src={brand.graphics.ridge} alt="" aria-hidden="true" />
+        <div className="entry__body">
+          <img className="entry__logo" src={brand.logos.color} alt={brand.logoAlt} />
+          <div className="entry__title">
+            <h1 className="h1" style={{ fontSize: 'var(--text-h1-mobile)' }}>
+              {title}
+            </h1>
+            {intro && <p className="muted">{intro}</p>}
+          </div>
           {children}
+          <div className="entry__foot">
+            <img className="entry__swoosh" src={brand.graphics.swoosh} alt="" aria-hidden="true" />
+            <div className="entry__client">
+              <img src={brand.logos.client} alt={brand.clientLogoAlt} />
+              <span>{brand.loginFooterLine}</span>
+            </div>
+          </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 }
@@ -37,7 +51,7 @@ function DemoControls() {
   const [role, setRole] = useState<Role>(demoRole);
   const [date, setDate] = useState(today);
   return (
-    <div className="demo-box rise" style={delay(1140)}>
+    <div className="demo-box">
       <span className="muted">{strings.demo.loginHint}</span>
       <div className="field">
         <label htmlFor="demo-role">{strings.demo.role}</label>
@@ -87,6 +101,38 @@ function DemoControls() {
   );
 }
 
+function EmailField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  return (
+    <div className="field">
+      <label htmlFor="email">{strings.login.email}</label>
+      <div className="input-wrap">
+        <Mail {...ICON} />
+        <input id="email" type="email" dir="ltr" autoComplete="username" placeholder="name@example.com" required value={value} onChange={(e) => onChange(e.target.value)} />
+      </div>
+    </div>
+  );
+}
+
+function PasswordField({ id, label, value, onChange, autoComplete, error, describedBy }: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  autoComplete: string;
+  error?: boolean;
+  describedBy?: string;
+}) {
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <div className={`input-wrap${error ? ' input-wrap--error' : ''}`}>
+        <Lock {...ICON} />
+        <input id={id} type="password" dir="ltr" autoComplete={autoComplete} required aria-invalid={error || undefined} aria-describedby={describedBy} value={value} onChange={(e) => onChange(e.target.value)} />
+      </div>
+    </div>
+  );
+}
+
 export function Login() {
   const { state } = useAuth();
   const location = useLocation();
@@ -113,26 +159,21 @@ export function Login() {
   }
 
   return (
-    <EntryFrame>
-      <form className="card login__card rise" style={delay(1020)} onSubmit={submit} noValidate>
-        <h1>{strings.login.title}</h1>
-        <div className="field">
-          <label htmlFor="email">{strings.login.email}</label>
-          <input id="email" className="input" type="email" dir="ltr" autoComplete="username" placeholder="name@example.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
+    <EntryFrame title={strings.login.title} intro={strings.login.intro}>
+      <form className="entry__form" onSubmit={submit} noValidate>
+        <EmailField value={email} onChange={setEmail} />
+        <div className="stack gap-2">
+          <PasswordField id="password" label={strings.login.password} value={password} onChange={setPassword} autoComplete="current-password" error={!!error} describedBy={error ? 'login-error' : undefined} />
+          {error && (
+            <span id="login-error" className="field__error" role="alert">
+              {error}
+            </span>
+          )}
         </div>
-        <div className="field">
-          <label htmlFor="password">{strings.login.password}</label>
-          <input id="password" className="input" type="password" dir="ltr" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
-        </div>
-        {error && (
-          <p className="note note--error" role="alert">
-            {error}
-          </p>
-        )}
-        <button type="submit" className="btn btn--primary" style={{ marginTop: 4 }} disabled={busy || state.status === 'loading'}>
+        <button type="submit" className="btn btn--primary btn--block" disabled={busy || state.status === 'loading'}>
           {busy ? strings.login.submitting : strings.login.submit}
         </button>
-        <Link className="link" to="/forgot-password">
+        <Link className="link link--underline" style={{ alignSelf: 'center' }} to="/forgot-password">
           {strings.login.forgot}
         </Link>
       </form>
@@ -160,26 +201,21 @@ export function ForgotPassword() {
   }
 
   return (
-    <EntryFrame>
-      <form className="card login__card rise" style={delay(1020)} onSubmit={submit} noValidate>
-        <h1>{strings.password.forgotTitle}</h1>
+    <EntryFrame title={strings.password.forgotTitle} intro={sent ? undefined : strings.password.forgotText}>
+      <form className="entry__form" onSubmit={submit} noValidate>
         {sent ? (
           <p className="note note--ok" role="status">
             {strings.password.sent}
           </p>
         ) : (
           <>
-            <p className="meta">{strings.password.forgotText}</p>
-            <div className="field">
-              <label htmlFor="email">{strings.login.email}</label>
-              <input id="email" className="input" type="email" dir="ltr" autoComplete="username" placeholder="name@example.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
-            </div>
-            <button type="submit" className="btn btn--primary" disabled={busy}>
+            <EmailField value={email} onChange={setEmail} />
+            <button type="submit" className="btn btn--primary btn--block" disabled={busy}>
               {strings.password.sendLink}
             </button>
           </>
         )}
-        <Link className="link" to="/login">
+        <Link className="link link--underline" style={{ alignSelf: 'center' }} to="/login">
           {strings.password.backToLogin}
         </Link>
       </form>
@@ -212,39 +248,36 @@ export function ResetPassword() {
   }
 
   return (
-    <EntryFrame>
-      <form className="card login__card rise" style={delay(1020)} onSubmit={submit} noValidate>
-        <h1>{strings.password.resetTitle}</h1>
+    <EntryFrame title={strings.password.resetTitle}>
+      <form className="entry__form" onSubmit={submit} noValidate>
         {state.status === 'loading' && <Loading />}
         {(state.status === 'signedOut' || state.status === 'error') && (
           <>
             <p className="note note--error" role="alert">
               {strings.password.invalidLink}
             </p>
-            <Link className="link" to="/forgot-password">
+            <Link className="link link--underline" style={{ alignSelf: 'center' }} to="/forgot-password">
               {strings.password.forgotTitle}
             </Link>
           </>
         )}
         {state.status === 'signedIn' && (
           <>
-            <div className="field">
-              <label htmlFor="new-password">{strings.password.newPassword}</label>
-              <input id="new-password" className="input" type="password" dir="ltr" autoComplete="new-password" aria-describedby="password-rule" required value={password} onChange={(e) => setPassword(e.target.value)} />
+            <div className="stack gap-2">
+              <PasswordField id="new-password" label={strings.password.newPassword} value={password} onChange={setPassword} autoComplete="new-password" describedBy="password-rule" />
               <span id="password-rule" className="field__hint">
                 {strings.password.rule}
               </span>
             </div>
-            <div className="field">
-              <label htmlFor="confirm-password">{strings.password.confirmPassword}</label>
-              <input id="confirm-password" className="input" type="password" dir="ltr" autoComplete="new-password" required value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+            <div className="stack gap-2">
+              <PasswordField id="confirm-password" label={strings.password.confirmPassword} value={confirm} onChange={setConfirm} autoComplete="new-password" error={!!error} describedBy={error ? 'reset-error' : undefined} />
+              {error && (
+                <span id="reset-error" className="field__error" role="alert">
+                  {error}
+                </span>
+              )}
             </div>
-            {error && (
-              <p className="note note--error" role="alert">
-                {error}
-              </p>
-            )}
-            <button type="submit" className="btn btn--primary" disabled={busy}>
+            <button type="submit" className="btn btn--primary btn--block" disabled={busy}>
               {strings.password.savePassword}
             </button>
           </>
@@ -258,14 +291,10 @@ export function ResetPassword() {
 export function NoAccess() {
   const { signOut } = useAuth();
   return (
-    <EntryFrame>
-      <div className="card login__card rise" style={delay(1020)}>
-        <h1>{strings.login.noAccessTitle}</h1>
-        <p className="meta">{strings.login.noAccessText}</p>
-        <button type="button" className="btn btn--outline" onClick={() => void signOut()}>
-          {strings.login.signOut}
-        </button>
-      </div>
+    <EntryFrame title={strings.login.noAccessTitle} intro={strings.login.noAccessText}>
+      <button type="button" className="btn btn--secondary btn--block" onClick={() => void signOut()}>
+        {strings.login.signOut}
+      </button>
     </EntryFrame>
   );
 }
