@@ -60,12 +60,12 @@ function QuestionsForm({ sessionNumber, questions }: { sessionNumber: number; qu
   }
 
   return (
-    <form className="card stack stack--16" onSubmit={submit}>
-      <span className="meta">{drafts.length === 0 ? a.empty : a.countHint(drafts.length)}</span>
+    <form className="card stack gap-5" onSubmit={submit}>
+      <span className="small muted">{drafts.length === 0 ? a.empty : a.countHint(drafts.length)}</span>
       {[...drafts]
         .sort((x, y) => x.sortOrder - y.sortOrder)
         .map((d) => (
-          <div key={d.sortOrder} className="stack stack--8">
+          <div key={d.sortOrder} className="stack gap-3">
             <div className="field">
               <label htmlFor={`jq-${d.sortOrder}`}>{a.question(d.sortOrder)}</label>
               <textarea id={`jq-${d.sortOrder}`} className="textarea" style={{ minHeight: 72 }} value={d.body} onChange={(e) => update(d.sortOrder, { body: e.target.value })} />
@@ -78,7 +78,7 @@ function QuestionsForm({ sessionNumber, questions }: { sessionNumber: number; qu
                 <option value="open">{a.kindOpen}</option>
                 <option value="north_star">{a.kindNorthStar}</option>
               </select>
-              <button type="button" className="btn btn--outline" disabled={remove.isPending} onClick={() => void removeDraft(d)}>
+              <button type="button" className="btn btn--secondary" disabled={remove.isPending} onClick={() => void removeDraft(d)}>
                 {strings.common.remove}
               </button>
             </div>
@@ -108,7 +108,7 @@ export function AdminJournal() {
 
   return (
     <>
-      <p className="meta">{a.intro}</p>
+      <p className="small muted">{a.intro}</p>
       <div className="field">
         <label htmlFor="jq-session">{a.pick}</label>
         <select id="jq-session" className="select" value={selected} onChange={(e) => setSelected(Number(e.target.value))}>

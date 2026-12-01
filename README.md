@@ -14,14 +14,14 @@ content-management area for programme staff.
 
 | Part | Status |
 |---|---|
-| All participant screens from the design hand-off | Built. Checked visually against the design screenshots, in demo mode |
-| Content management for staff (sessions, documents, questionnaire, reflection questions, advisor texts) | Built. No design existed; it follows the design system |
+| All participant screens | Built, in the design system derived from the "פסגה – המסע הניהולי" logo (light, right-to-left, phone and desktop layouts). Checked visually against the design references, in demo mode |
+| Content management for staff (sessions, documents, questionnaire, reflection questions, advisor texts) | Built. No design exists for it; it follows the design system |
 | Database schema, row-level security, storage rules | Written. **Verified on a local PostgreSQL** with permission tests for every role (`npm run test:db`) |
 | Connection to Supabase (`src/data/supabaseApi.ts`) | Written and type-checked. The connection and the sign-in call were checked against the project. **Data access is not yet tested**: the database scripts have not been applied there and the `pisga` schema is not yet exposed |
 | Account provisioning script | Written. Only the list validation (`--dry-run`) has been run |
 | Advisor | Screen and contract built; the advisor itself waits for open decisions (see `docs/open-items.md`). Switched off by default |
 | Project space | Empty state, by decision. Tables for teams and stages are prepared |
-| Cloudflare configuration | Written (`wrangler.jsonc`, `public/_headers`, `.node-version`) and checked with Wrangler's local emulation of a Worker and of Pages. **No successful deployment yet** |
+| Cloudflare deployment | Live as a Worker with static assets, built from `main` on every merge (`wrangler.jsonc`, `public/_headers`) |
 
 The first run against the development Supabase project is the next step, and is expected to
 surface small adjustments. `docs/open-items.md` lists every assumption made during the build
@@ -51,14 +51,14 @@ To work against a Supabase project, create `.env.local` from `.env.example`.
 
 ```
 src/
-  theme/brand.ts        The single place for branding: names, logos, every brand colour
-  theme/tokens.css      Spacing, shape, motion and type tokens of the design system
+  theme/tokens.css      Design tokens: every colour, type sizes, spacing, radii, shadows
+  theme/brand.ts        Names, alternative texts, logo and graphic paths
   content/strings.ts    Every piece of interface copy (Hebrew), in one place
   data/                 Backend interface, Supabase implementation, demo implementation
-  lib/                  Dates (Israel time), programme rules, autosave
-  components/           Shell, tab bar, journey mountain, radar chart
+  lib/                  Dates (Israel time), programme rules, journey-map geometry, autosave
+  components/           Shell (header, tab bar, footer), cards, journey map, radar chart
   screens/              One file per screen; screens/admin is the staff area
-public/brand/           Logos, graphics and icons from the design hand-off, unchanged
+public/brand/           Logo, ridge and brush files of the design system, unchanged
 public/fonts/           Place for the licensed Ploni files (not in the repository; see docs/fonts.md)
 public/_headers         Security and caching headers for Cloudflare
 wrangler.jsonc          Cloudflare Worker that serves the built site
@@ -66,14 +66,17 @@ supabase/migrations/    Schema, row-level security, storage, reference data
 supabase/tests/         Permission tests and the local test runner
 supabase/teardown/      Removal script for programme end
 supabase/functions/     Advisor Edge Function (placeholder)
-scripts/                Account provisioning
+scripts/                Account provisioning, Cloudflare build step
 docs/                   Set-up, deployment, data deletion, open items
 ```
 
 ## Principles the code keeps to
 
-- **Branding in one file.** Maccabi has not yet approved the final branding. Colours, logo
-  paths and names are only in `src/theme/brand.ts`.
+- **Branding in one folder.** Colours are only in `src/theme/tokens.css`; names and logo
+  paths only in `src/theme/brand.ts`. No other file states a colour or a logo path.
+- **One design system.** The interface follows the design system derived from the programme
+  logo: navy for actions and headings, cyan for decoration and progress and never for text,
+  the brush gradient for rare emphasis, at most one background motif per screen.
 - **Content is data.** Session details, mapping statements, reflection questions and advisor
   texts are managed by staff in the app. Only the content supplied at hand-off is seeded.
 - **Privacy by database rule, not by interface.** Journal entries, mapping answers,

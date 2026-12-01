@@ -1,6 +1,8 @@
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router-dom';
-import { BackLink, LoadError, Loading, PageTitle, SaveIndicator, type SaveStatus } from '../components/ui';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Page } from '../components/Shell';
+import { ICON, LoadError, Loading, PageTitle, SaveIndicator, type SaveStatus } from '../components/ui';
 import { strings } from '../content/strings';
 import {
   useCompleteMapping, useGates, useMapping, useSaveMappingOpenAnswer, useSaveMappingResponse, useSessions, useSettings, useStatements,
@@ -12,6 +14,15 @@ import { today as getToday } from '../lib/today';
 
 const ADVANCE_AFTER_MS = 520;
 const SCORES = [1, 2, 3, 4, 5];
+
+function BackToJourney() {
+  return (
+    <Link className="link" to="/journal">
+      <ArrowRight {...ICON} />
+      {strings.journal.back}
+    </Link>
+  );
+}
 
 interface FlowProps {
   round: Round;
@@ -54,15 +65,15 @@ function OpenQuestion({ round, settings, initial, missing, onGoToMissing, onStat
 
   return (
     <>
-      <PageTitle title={m.openTitle} rise={false} />
-      <div className="card stack stack--12 rise" style={{ padding: '20px 16px' }}>
+      <PageTitle title={m.openTitle} />
+      <div className="card stack gap-4">
         <label htmlFor="open-answer" className="statement__text">
           {settings.mappingOpenQuestion}
         </label>
         <textarea
           id="open-answer"
           className="textarea"
-          style={{ minHeight: 140 }}
+          style={{ minHeight: 160 }}
           placeholder={m.openPlaceholder}
           value={field.value}
           onChange={(e) => field.onChange(e.target.value)}
@@ -70,7 +81,7 @@ function OpenQuestion({ round, settings, initial, missing, onGoToMissing, onStat
         />
       </div>
       {missing > 0 && (
-        <div className="note note--info stack stack--4">
+        <div className="note note--info stack gap-1">
           <span>{m.missing(missing)}</span>
           <button type="button" className="link" onClick={onGoToMissing}>
             {m.toFirstMissing}
@@ -82,8 +93,9 @@ function OpenQuestion({ round, settings, initial, missing, onGoToMissing, onStat
           {strings.common.saveFailed}
         </p>
       )}
-      <button type="button" className="btn btn--primary" disabled={busy || missing > 0} onClick={() => void finish()}>
+      <button type="button" className="btn btn--primary" style={{ alignSelf: 'flex-start' }} disabled={busy || missing > 0} onClick={() => void finish()}>
         {busy ? m.finishing : m.finish}
+        <ArrowLeft {...ICON} />
       </button>
     </>
   );
@@ -109,9 +121,10 @@ function Flow({ round, statements, gates, settings, mapping }: FlowProps) {
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   const answered = ordered.filter((s) => answers[s.id] !== undefined).length;
-  const percent = Math.max(6, Math.round((answered / total) * 100));
+  const percent = Math.round((answered / total) * 100);
   const statement = index < total ? ordered[index] : null;
   const gate = statement ? gates.find((g) => g.number === statement.gateNumber) : undefined;
+  const stepLabel = statement ? m.statementOf(index + 1, total) : m.openTitle;
 
   async function pick(target: MappingStatement, score: number) {
     window.clearTimeout(timer.current);
@@ -129,45 +142,48 @@ function Flow({ round, statements, gates, settings, mapping }: FlowProps) {
   }
 
   return (
-    <main className="app-main app-main--focused">
-      <div className="row row--between">
-        <BackLink to="/journal">{strings.journal.back}</BackLink>
+    <Page narrow footer={false}>
+      <div className="row row--between row--wrap">
+        <BackToJourney />
         <SaveIndicator status={status} />
       </div>
 
-      <div className="stack stack--6">
-        <div className="row row--between" style={{ fontSize: 14 }}>
-          <strong style={{ fontWeight: 600 }}>{statement ? m.statementOf(index + 1, total) : m.openTitle}</strong>
+      <div className="stack gap-2">
+        <div className="row row--between small">
+          <strong className="strong">{stepLabel}</strong>
           <span className="muted">{statement ? m.gateOf(statement.gateNumber, TOTAL_GATES) : m.lastStep}</span>
         </div>
-        <div className="progress" aria-hidden="true">
+        <div className="progress" role="progressbar" aria-label={stepLabel} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
           <span style={{ width: `${percent}%` }} />
         </div>
       </div>
 
       {statement ? (
         <>
-          <PageTitle title={gate?.title ?? strings.common.gate(statement.gateNumber)} rise={false}>
-            <span className="muted">{m.prompt}</span>
+          <PageTitle title={gate?.title ?? strings.common.gate(statement.gateNumber)}>
+            <p className="muted">{m.prompt}</p>
           </PageTitle>
           <fieldset key={statement.id} className="card statement rise">
             <legend className="sr-only">{m.legend(index + 1)}</legend>
             <span className="statement__text">{statement.body}</span>
-            <div className="scale">
-              {SCORES.map((v) => (
-                <button key={v} type="button" aria-pressed={answers[statement.id] === v} aria-label={m.scoreAria(v)} onClick={() => void pick(statement, v)}>
-                  {v}
-                </button>
-              ))}
-            </div>
-            <div className="scale__ends">
-              <span>{m.low}</span>
-              <span>{m.high}</span>
+            <div className="stack gap-3">
+              <div className="scale">
+                {SCORES.map((v) => (
+                  <button key={v} type="button" aria-pressed={answers[statement.id] === v} aria-label={m.scoreAria(v)} onClick={() => void pick(statement, v)}>
+                    {v}
+                  </button>
+                ))}
+              </div>
+              <div className="scale__ends">
+                <span>{m.low}</span>
+                <span>{m.high}</span>
+              </div>
             </div>
           </fieldset>
           <div className="row row--between">
             {index > 0 ? (
               <button type="button" className="link" onClick={() => setIndex(index - 1)}>
+                <ArrowRight {...ICON} />
                 {m.previous}
               </button>
             ) : (
@@ -176,6 +192,7 @@ function Flow({ round, statements, gates, settings, mapping }: FlowProps) {
             {answers[statement.id] !== undefined && (
               <button type="button" className="link" onClick={() => setIndex(index + 1)}>
                 {index + 1 < total ? m.next : m.toOpenQuestion}
+                <ArrowLeft {...ICON} />
               </button>
             )}
           </div>
@@ -190,12 +207,13 @@ function Flow({ round, statements, gates, settings, mapping }: FlowProps) {
             onGoToMissing={() => setIndex(firstMissing())}
             onStatus={setStatus}
           />
-          <button type="button" className="link" onClick={() => setIndex(total - 1)}>
+          <button type="button" className="link" style={{ alignSelf: 'flex-start' }} onClick={() => setIndex(total - 1)}>
+            <ArrowRight {...ICON} />
             {m.previous}
           </button>
         </>
       )}
-    </main>
+    </Page>
   );
 }
 
@@ -217,26 +235,26 @@ export function Mapping() {
   if (!round) return <Navigate to="/journal" replace />;
   const queries = [sessions, settings, statements, gates, mapping];
   const notice = (title: string, text: string) => (
-    <main className="app-main app-main--focused">
-      <BackLink to="/journal">{strings.journal.back}</BackLink>
+    <Page narrow footer={false}>
+      <BackToJourney />
       <PageTitle title={title} />
       <p className="muted">{text}</p>
-    </main>
+    </Page>
   );
 
   if (queries.some((q) => q.isError)) {
     return (
-      <main className="app-main app-main--focused">
-        <BackLink to="/journal">{strings.journal.back}</BackLink>
+      <Page narrow footer={false}>
+        <BackToJourney />
         <LoadError onRetry={() => queries.forEach((q) => void q.refetch())} />
-      </main>
+      </Page>
     );
   }
   if (!sessions.data || !settings.data || !statements.data || !gates.data || !mapping.data || arrivedComplete === null) {
     return (
-      <main className="app-main app-main--focused">
+      <Page narrow footer={false}>
         <Loading />
-      </main>
+      </Page>
     );
   }
   if (arrivedComplete) return <Navigate to="/journal/map" replace />;

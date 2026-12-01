@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { BackLink, Icon, LoadError, Loading, SaveIndicator, Tag, type SaveStatus } from '../components/ui';
+import { ArrowLeft, ArrowRight, Compass } from 'lucide-react';
+import { Page } from '../components/Shell';
+import { ICON, LoadError, Loading, SaveIndicator, Tag, type SaveStatus } from '../components/ui';
 import { strings } from '../content/strings';
 import { useGates, useJournalEntries, useJournalQuestions, useNorthStar, useSaveJournalEntry, useSaveNorthStar, useSessions } from '../data/hooks';
 import type { JournalQuestion, NorthStarVersion } from '../data/types';
 import { formatDayMonth, pad2 } from '../lib/dates';
+import { nextSession } from '../lib/programme';
+import { sessionStage } from './Sessions';
 import { useAutosave, type Autosave } from '../lib/hooks';
 import { isStationOpen } from '../lib/programme';
 import { today as getToday } from '../lib/today';
@@ -43,7 +47,7 @@ function OpenField({ question, initial, registry }: { question: JournalQuestion;
   useRegistered(question.id, field, registry);
   const id = `q-${question.id}`;
   return (
-    <div className="stack stack--8">
+    <div className="stack gap-3">
       <QuestionLabel question={question} htmlFor={id} />
       <textarea id={id} className="textarea" placeholder={strings.station.placeholder} value={field.value} onChange={(e) => field.onChange(e.target.value)} onBlur={() => void field.flush().catch(() => undefined)} />
     </div>
@@ -61,18 +65,18 @@ function NorthStarField({ question, initial, previous, registry }: { question: J
   const id = `q-${question.id}`;
   const s = strings.station;
   return (
-    <div className="stack stack--10">
+    <div className="stack gap-3">
       <QuestionLabel question={question} />
       {previous && (
-        <div className="panel north-star north-star--sm">
-          <Icon name="direction" />
-          <span className="stack stack--4">
-            <span className="caps muted">{s.previousNorthStar(previous.sessionNumber)}</span>
+        <div className="card card--sky north-star">
+          <Compass {...ICON} />
+          <span className="stack gap-1">
+            <span className="label">{s.previousNorthStar(previous.sessionNumber)}</span>
             <span className="north-star__text">{strings.journal.quote(previous.body)}</span>
           </span>
         </div>
       )}
-      <label htmlFor={id} style={{ fontSize: 14, fontWeight: 600 }}>
+      <label htmlFor={id} className="field__label">
         {previous ? s.updatedNorthStar : s.firstNorthStar}
       </label>
       <textarea id={id} className="textarea" value={field.value} onChange={(e) => field.onChange(e.target.value)} onBlur={() => void field.flush().catch(() => undefined)} />
@@ -119,59 +123,71 @@ export function Station() {
     }
   }
 
+  const stage = session ? sessionStage(session, sessions.data ? nextSession(sessions.data, getToday())?.number : undefined, getToday()) : null;
+
   return (
     <>
-      <main className="app-main" style={{ gap: 18 }}>
-        <div className="row row--between">
-          <BackLink to="/journal">{strings.journal.back}</BackLink>
+      <Page narrow footer={false}>
+        <div className="row row--between row--wrap">
+          <Link className="link" to="/journal">
+            <ArrowRight {...ICON} />
+            {strings.journal.back}
+          </Link>
           {loaded && open && own.length > 0 && <SaveIndicator status={overall} />}
         </div>
         {queries.some((q) => q.isError) && <LoadError onRetry={() => queries.forEach((q) => void q.refetch())} />}
         {!loaded && !queries.some((q) => q.isError) && <Loading />}
-        {loaded && !session && <p className="meta">{strings.sessions.notFound}</p>}
+        {loaded && !session && <p className="muted">{strings.sessions.notFound}</p>}
         {loaded && session && (
           <>
             <div className="page-title">
-              <div className="row row--gap8">
-                <Tag tone="ink">{strings.common.session(session.number)}</Tag>
-                {session.gateNumber && <Tag tone="muted">{strings.common.gate(session.gateNumber)}</Tag>}
+              <div className="row row--wrap">
+                {stage && <Tag tone={stage.tone}>{stage.label}</Tag>}
+                <span className="label">
+                  {strings.common.session(session.number)}
+                  {session.gateNumber ? ` · ${strings.common.gate(session.gateNumber)}` : ''}
+                </span>
               </div>
-              <span className="page-title__bar" aria-hidden="true" />
-              <h1>{session.title ?? strings.sessions.titleTbd}</h1>
+              <h1 className="h1">{session.title ?? strings.sessions.titleTbd}</h1>
               <Link className="link" to={`/sessions/${session.number}`}>
                 {s.toSession}
-                <Icon name="arrow" />
+                <ArrowLeft {...ICON} />
               </Link>
             </div>
             {!open && (
-              <div className="note note--info stack stack--4">
+              <div className="note note--info stack gap-1">
                 <strong>{s.lockedTitle}</strong>
                 <span>{s.lockedText(session.date ? formatDayMonth(session.date) : null)}</span>
               </div>
             )}
             {open && own.length === 0 && <p className="note note--info">{s.noQuestions}</p>}
-            {open &&
-              own.map((question) =>
-                question.kind === 'north_star' ? (
-                  <NorthStarField
-                    key={question.id}
-                    question={question}
-                    registry={registry}
-                    initial={northStar.data.find((v) => v.sessionNumber === number)?.body ?? ''}
-                    previous={latestNorthStar(northStar.data, number)}
-                  />
-                ) : (
-                  <OpenField key={question.id} question={question} registry={registry} initial={entries.data.find((e) => e.questionId === question.id)?.body ?? ''} />
-                ),
-              )}
+            {open && own.length > 0 && (
+              <section className="card stack gap-6">
+                {own.map((question) =>
+                  question.kind === 'north_star' ? (
+                    <NorthStarField
+                      key={question.id}
+                      question={question}
+                      registry={registry}
+                      initial={northStar.data.find((v) => v.sessionNumber === number)?.body ?? ''}
+                      previous={latestNorthStar(northStar.data, number)}
+                    />
+                  ) : (
+                    <OpenField key={question.id} question={question} registry={registry} initial={entries.data.find((e) => e.questionId === question.id)?.body ?? ''} />
+                  ),
+                )}
+              </section>
+            )}
           </>
         )}
-      </main>
+      </Page>
       {loaded && session && open && own.length > 0 && (
         <footer className="app-footer">
-          <button type="button" className="btn btn--primary btn--grow" disabled={leaving} onClick={() => void saveAndBack()}>
-            {s.saveAndBack}
-          </button>
+          <div>
+            <button type="button" className="btn btn--primary btn--grow" disabled={leaving} onClick={() => void saveAndBack()}>
+              {s.saveAndBack}
+            </button>
+          </div>
         </footer>
       )}
     </>

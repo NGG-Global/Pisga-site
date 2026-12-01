@@ -45,15 +45,15 @@ function Form({ gates, statements, settings }: { gates: Gate[]; statements: Mapp
 
   return (
     <>
-      <section className="card stack stack--10">
-        <div className="row row--between">
-          <strong className="card-title">{a.publish}</strong>
-          <Tag tone={settings.mappingPublished ? 'done' : 'muted'}>{settings.mappingPublished ? a.published : a.notPublished}</Tag>
+      <section className="card stack gap-3">
+        <div className="row row--between row--wrap">
+          <strong className="h3">{a.publish}</strong>
+          <Tag tone={settings.mappingPublished ? 'done' : 'soon'}>{settings.mappingPublished ? a.published : a.notPublished}</Tag>
         </div>
-        {!complete && !settings.mappingPublished && <span className="meta">{a.incomplete}</span>}
+        {!complete && !settings.mappingPublished && <span className="small muted">{a.incomplete}</span>}
         <button
           type="button"
-          className="btn btn--outline"
+          className="btn btn--secondary"
           style={{ alignSelf: 'flex-start' }}
           disabled={saveSettings.isPending || (!settings.mappingPublished && !complete)}
           onClick={() => saveSettings.mutate({ mappingPublished: !settings.mappingPublished })}
@@ -62,12 +62,12 @@ function Form({ gates, statements, settings }: { gates: Gate[]; statements: Mapp
         </button>
       </section>
 
-      <form className="card stack stack--16" onSubmit={submit}>
-        <p className="meta">{a.intro}</p>
+      <form className="card stack gap-5" onSubmit={submit}>
+        <p className="small muted">{a.intro}</p>
         <p className="note note--info">{a.editWarning}</p>
         {gates.map((g) => (
-          <fieldset key={g.number} className="stack stack--10" style={{ border: 0, padding: 0, margin: 0 }}>
-            <legend className="h2" style={{ padding: 0, marginBottom: 8 }}>
+          <fieldset key={g.number} className="stack gap-3" style={{ border: 0, padding: 0, margin: 0 }}>
+            <legend className="h3" style={{ padding: 0, marginBottom: 12 }}>
               <span className="num">{String(g.number).padStart(2, '0')}</span> · {g.title}
             </legend>
             {Array.from({ length: STATEMENTS_PER_GATE }, (_, i) => i + 1).map((order) => {
@@ -76,7 +76,7 @@ function Form({ gates, statements, settings }: { gates: Gate[]; statements: Mapp
                 <div key={key} className="field">
                   <label htmlFor={`st-${key}`}>
                     {a.statement(g.number, order)}
-                    {stored(g.number, order) === '' && <span style={{ color: 'var(--todo)' }}> · {a.missing}</span>}
+                    {stored(g.number, order) === '' && <span style={{ color: 'var(--color-error)' }}> · {a.missing}</span>}
                   </label>
                   <textarea id={`st-${key}`} className="textarea" style={{ minHeight: 72 }} value={bodies[key]} onChange={(e) => setBodies({ ...bodies, [key]: e.target.value })} />
                 </div>
@@ -87,7 +87,7 @@ function Form({ gates, statements, settings }: { gates: Gate[]; statements: Mapp
         <div className="field">
           <label htmlFor="open-question">
             {a.openQuestion}
-            {settings.mappingOpenQuestion === '' && <span style={{ color: 'var(--todo)' }}> · {a.missing}</span>}
+            {settings.mappingOpenQuestion === '' && <span style={{ color: 'var(--color-error)' }}> · {a.missing}</span>}
           </label>
           <textarea id="open-question" className="textarea" style={{ minHeight: 72 }} value={openQuestion} onChange={(e) => setOpenQuestion(e.target.value)} />
         </div>

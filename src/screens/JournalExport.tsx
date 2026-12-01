@@ -1,5 +1,8 @@
 import { useMe } from '../auth/AuthProvider';
-import { BackLink, LoadError, Loading, PageTitle } from '../components/ui';
+import { ArrowRight, Printer } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Page } from '../components/Shell';
+import { ICON, LoadError, Loading, PageTitle } from '../components/ui';
 import { strings } from '../content/strings';
 import { useGates, useJournalEntries, useJournalQuestions, useMapping, useNorthStar, useSessions, useSettings, useStatements } from '../data/hooks';
 import type { Round } from '../data/types';
@@ -45,13 +48,17 @@ export function JournalExport() {
   const hasContent = !!star || rounds.length > 0 || stations.length > 0;
 
   return (
-    <main className="app-main app-main--focused">
-      <div className="no-print stack stack--12">
-        <BackLink to="/journal">{strings.journal.back}</BackLink>
-        <PageTitle title={x.title} small rise={false}>
-          <span className="meta">{x.intro}</span>
+    <Page narrow footer={false}>
+      <div className="no-print stack gap-4 start">
+        <Link className="link" to="/journal">
+          <ArrowRight {...ICON} />
+          {strings.journal.back}
+        </Link>
+        <PageTitle title={x.title}>
+          <p className="muted prose">{x.intro}</p>
         </PageTitle>
         <button type="button" className="btn btn--primary" disabled={!ready || !hasContent} onClick={() => window.print()}>
+          <Printer {...ICON} />
           {x.action}
         </button>
       </div>
@@ -59,11 +66,11 @@ export function JournalExport() {
       {!ready && !queries.some((q) => q.isError) && <Loading />}
       {ready && !hasContent && <p className="note note--info">{x.noContent}</p>}
       {ready && hasContent && (
-        <article className="doc">
-          <img className="doc__logo" src={brand.logos.programmeHorizontal} alt={`${brand.programmeName}, ${brand.tagline}`} />
+        <article className="card doc">
+          <img className="doc__logo" src={brand.logos.color} alt={brand.logoAlt} />
           <section>
             <h2>{x.docTitle}</h2>
-            <span className="meta">
+            <span className="small muted">
               {me.displayName} · {x.produced(formatDate(today))}
             </span>
           </section>
@@ -92,7 +99,7 @@ export function JournalExport() {
               </h2>
               <div className="rows">
                 {gateAverages(gates.data, statements.data, mapping.data.responses, round).map((row) => (
-                  <div key={row.gate.number} className="row row--between" style={{ padding: '4px 0' }}>
+                  <div key={row.gate.number} className="row row--between small" style={{ padding: '6px 0' }}>
                     <span>
                       {pad2(row.gate.number)} · {row.gate.title}
                     </span>
@@ -116,15 +123,15 @@ export function JournalExport() {
                 {session.title ? ` · ${session.title}` : ''}
               </h2>
               {items.map(({ question, answer }) => (
-                <div key={question.id} className="stack stack--4">
+                <div key={question.id} className="stack gap-1">
                   <h3>{question.body}</h3>
-                  <p className={answer ? undefined : 'meta'}>{answer || x.noAnswer}</p>
+                  <p className={answer ? undefined : 'small muted'}>{answer || x.noAnswer}</p>
                 </div>
               ))}
             </section>
           ))}
         </article>
       )}
-    </main>
+    </Page>
   );
 }
