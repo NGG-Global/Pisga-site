@@ -288,6 +288,8 @@ export const strings = {
     backCta: 'חזרה למסע שלי',
     endCta: 'למילוי השני של השאלון',
     empty: 'המפה תוצג לאחר מילוי השאלון.',
+    downloadImage: 'הורדת המפה כתמונה',
+    downloadImageFailed: 'הורדת התמונה לא הצליחה. נסו שוב.',
   },
 
   station: {
