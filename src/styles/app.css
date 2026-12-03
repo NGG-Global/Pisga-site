@@ -278,8 +278,10 @@ input[dir='ltr'] { text-align: left; }
 .tag--next { background: var(--color-navy); color: var(--color-white); }
 .tag--soon { background: var(--color-mist); color: var(--color-muted); }
 
+.facts { display: flex; flex-direction: column; gap: var(--space-2); }
 .fact { display: flex; align-items: flex-start; gap: var(--space-2); font-size: var(--text-small-mobile); line-height: 1.5; }
 .fact svg { width: 20px; height: 20px; flex: none; margin-top: 1px; color: var(--color-navy); }
+.fact > span { min-width: 0; overflow-wrap: anywhere; }
 
 .progress { height: 10px; border-radius: var(--radius-pill); background: var(--color-sky); overflow: hidden; }
 .progress > span { display: block; height: 100%; border-radius: var(--radius-pill); background: var(--gradient-brush); transition: width 480ms ease; }

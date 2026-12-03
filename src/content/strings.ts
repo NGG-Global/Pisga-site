@@ -181,7 +181,6 @@ export const strings = {
     titleTbd: 'נושא המפגש: טרם נקבע',
     dateTbd: 'תאריך: טרם נקבע',
     locationTbd: 'מיקום: טרם נקבע',
-    locationAndSpeakersTbd: 'מיקום ומרצים אורחים: טרם נקבע',
     speakers: (names: string) => `מרצים אורחים: ${names}`,
     back: 'חזרה למפגשים',
     location: 'מיקום',

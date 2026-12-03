@@ -79,10 +79,13 @@ That system draws four screens (login, home, my journey, advisor) and names thre
 16. A session counts as completed when staff mark it completed, or automatically from the
    day after its date.
 17. The "next session" is the lowest-numbered session not yet completed, even if its date is
-   undetermined; the home card then says the date is not yet set. On the day itself the card
+   undetermined; the home card then shows no date row. On the day itself the card
    reads `היום`, the day before `מחר`.
-18. Missing details are worded `נושא המפגש: טרם נקבע`, `תאריך: טרם נקבע`,
-   `מיקום ומרצים אורחים: טרם נקבע`.
+18. A session's date, location and guest speakers are shown as one row each, with an icon,
+   by the same component on the sessions list, the session page and the home card. A detail
+   that has not been entered is left out with its icon (decision of December 2026). A missing
+   title is still worded `נושא המפגש: טרם נקבע`; the journey stations and the content
+   management list still word a missing date or location as `טרם נקבע`.
 19. Session 02 was seeded as `Leaving Gravity · ODT`, gate 01, as it appears in the screens.
 
 ### Mapping questionnaire

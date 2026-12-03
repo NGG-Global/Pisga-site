@@ -1,11 +1,12 @@
 import { ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { SessionFacts } from '../components/cards';
 import { Page } from '../components/Shell';
 import { ICON, LoadError, Loading, PageTitle, Tag, type TagTone } from '../components/ui';
 import { strings } from '../content/strings';
 import { useSessions } from '../data/hooks';
 import type { Session } from '../data/types';
-import { formatDate, pad2 } from '../lib/dates';
+import { pad2 } from '../lib/dates';
 import { isSessionCompleted, nextSession } from '../lib/programme';
 import { today as getToday } from '../lib/today';
 
@@ -39,14 +40,8 @@ export function Sessions() {
                   <Tag tone={stage.tone}>{stage.label}</Tag>
                   <span className="label">{strings.common.session(session.number)}</span>
                 </span>
-                <strong className="h3">{session.title ?? s.titleTbd}</strong>
-                <span className="small muted">
-                  {session.date ? <span className="ltr">{formatDate(session.date)}</span> : s.dateTbd}
-                  {' · '}
-                  {!session.location && session.speakers.length === 0
-                    ? s.locationAndSpeakersTbd
-                    : `${session.location ?? s.locationTbd} · ${s.speakers(session.speakers.length ? session.speakers.map((sp) => sp.name).join(', ') : strings.common.tbd)}`}
-                </span>
+                <strong className="session-card__title">{session.title ?? s.titleTbd}</strong>
+                <SessionFacts session={session} />
                 <span className="link push-down" style={{ minHeight: 0 }} aria-hidden="true">
                   {strings.home.sessionDetails}
                   <ArrowLeft {...ICON} />

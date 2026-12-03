@@ -84,7 +84,9 @@ docs/                   Set-up, deployment, data deletion, open items
   them. Staff roles have no database policy on those tables.
 - **Shared Supabase project.** All tables are in the `pisga` schema, every policy checks
   membership of the Pisga app, and a user of another NGG app who signs in sees nothing.
-- **Missing details say so.** Anything not yet determined is shown as `טרם נקבע`.
+- **Missing details say so, except the session facts.** Anything not yet determined is shown
+  as `טרם נקבע`. The date, location and guest speakers of a session are the exception: a
+  detail that has not been entered is left out, together with its icon.
 
 ## Documentation
 
