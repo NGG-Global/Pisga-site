@@ -38,6 +38,8 @@ export const useSaveMappingResponse = () =>
   useInvalidating((a: { round: Round; statementId: string; score: number }) => api().saveMappingResponse(a.round, a.statementId, a.score), [keys.mapping]);
 export const useSaveMappingOpenAnswer = () =>
   useInvalidating((a: { round: Round; body: string }) => api().saveMappingOpenAnswer(a.round, a.body), [keys.mapping]);
+export const useSaveMappingFocusGates = () =>
+  useInvalidating((a: { round: Round; gates: number[] }) => api().saveMappingFocusGates(a.round, a.gates), [keys.mapping]);
 export const useCompleteMapping = () =>
   useInvalidating((round: Round) => api().completeMapping(round), [keys.mapping]);
 export const useSaveJournalEntry = () =>
@@ -52,7 +54,7 @@ export const useUploadMaterial = () =>
 export const useRemoveMaterial = () =>
   useInvalidating((material: Material) => api().removeMaterial(material), [keys.sessions]);
 export const useSaveStatement = () =>
-  useInvalidating((a: { gateNumber: number; sortOrder: number; body: string }) => api().saveMappingStatement(a.gateNumber, a.sortOrder, a.body), [keys.statements]);
+  useInvalidating((a: { gateNumber: number; sortOrder: number; title: string; body: string }) => api().saveMappingStatement(a.gateNumber, a.sortOrder, a.title, a.body), [keys.statements]);
 export const useSaveQuestion = () =>
   useInvalidating((a: { sessionNumber: number; sortOrder: number; body: string; kind: QuestionKind }) => api().saveJournalQuestion(a.sessionNumber, a.sortOrder, a.body, a.kind), [keys.questions]);
 export const useRemoveQuestion = () =>

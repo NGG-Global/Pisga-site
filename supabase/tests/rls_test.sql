@@ -63,10 +63,7 @@ insert into pisga.app_memberships (user_id, role) values
 insert into pisga.profiles (user_id, display_name)
   select user_id, 'user ' || role from pisga.app_memberships;
 
--- Complete the 14 statements and one reflection question per session for the tests.
-insert into pisga.mapping_statements (gate_number, sort_order, body)
-  select g, o, 'statement ' || g || '.' || o from generate_series(1, 7) g, generate_series(1, 2) o
-  on conflict do nothing;
+-- The 21 statements come from the migrations. One reflection question per session for the tests.
 insert into pisga.journal_questions (id, session_number, sort_order, body, kind) values
   ('10000000-0000-0000-0000-000000000001', 1, 1, 'question s1', 'open'),
   ('10000000-0000-0000-0000-000000000002', 2, 1, 'question s2', 'open');
@@ -115,6 +112,7 @@ begin
     perform tests.expect('participant/mentor cannot add a speaker', tests.run('insert into pisga.session_speakers (session_number, name) values (1, ''x'')'), -1);
     perform tests.expect('participant/mentor cannot change settings', tests.run('update pisga.app_settings set value = ''true'' where key = ''mapping_published'''), 0);
     perform tests.expect('participant/mentor cannot edit a statement', tests.run('update pisga.mapping_statements set body = ''x'''), 0);
+    perform tests.expect('member reads the 21 statements', tests.run('select 1 from pisga.mapping_statements'), 21);
     perform tests.expect('participant/mentor cannot add a question', tests.run('insert into pisga.journal_questions (session_number, sort_order, body) values (3, 1, ''x'')'), -1);
     perform tests.expect('participant/mentor cannot upload a file', tests.run('insert into storage.objects (bucket_id, name) values (''pisga-materials'', ''x'')'), -1);
     perform tests.expect('participant/mentor cannot delete a file', tests.run('delete from storage.objects'), 0);
@@ -154,21 +152,41 @@ begin
     tests.run(format('insert into pisga.mapping_completions (user_id, round) values (%L, ''start'')', a)), -1);
   perform tests.expect('participant saves the remaining answers',
     tests.run(format('insert into pisga.mapping_responses (user_id, round, statement_id, score)
-                      select %L, ''start'', id, 4 from pisga.mapping_statements where id <> %L', a, st)), 13);
+                      select %L, ''start'', id, 4 from pisga.mapping_statements where id <> %L', a, st)), 20);
   perform tests.expect('participant saves the open answer',
     tests.run(format('insert into pisga.mapping_open_answers (user_id, round, body) values (%L, ''start'', ''text'')', a)), 1);
+  perform tests.expect('round cannot be completed before two gates are chosen',
+    tests.run(format('insert into pisga.mapping_completions (user_id, round) values (%L, ''start'')', a)), -1);
+  perform tests.expect('three chosen gates are refused',
+    tests.run('update pisga.mapping_open_answers set focus_gates = ''{1,2,3}'''), -1);
+  perform tests.expect('the same gate twice is refused',
+    tests.run('update pisga.mapping_open_answers set focus_gates = ''{4,4}'''), -1);
+  perform tests.expect('a gate that does not exist is refused',
+    tests.run('update pisga.mapping_open_answers set focus_gates = ''{1,8}'''), -1);
+  perform tests.expect('participant chooses one gate (upsert, as the app does)',
+    tests.run(format('insert into pisga.mapping_open_answers (user_id, round, focus_gates) values (%L, ''start'', ''{3}'')
+                      on conflict (user_id, round) do update set focus_gates = excluded.focus_gates', a)), 1);
+  perform tests.expect('round cannot be completed with one gate chosen',
+    tests.run(format('insert into pisga.mapping_completions (user_id, round) values (%L, ''start'')', a)), -1);
+  perform tests.expect('participant chooses two gates',
+    tests.run(format('insert into pisga.mapping_open_answers (user_id, round, focus_gates) values (%L, ''start'', ''{3,6}'')
+                      on conflict (user_id, round) do update set focus_gates = excluded.focus_gates', a)), 1);
+  perform tests.expect('choosing gates keeps the open answer',
+    tests.run('select 1 from pisga.mapping_open_answers where body = ''text'' and focus_gates = ''{3,6}'''), 1);
   perform tests.expect('participant completes the round',
     tests.run(format('insert into pisga.mapping_completions (user_id, round) values (%L, ''start'')', a)), 1);
   perform tests.expect('answers are locked after completion',
     tests.run('update pisga.mapping_responses set score = 1'), -1);
   perform tests.expect('open answer is locked after completion',
     tests.run('update pisga.mapping_open_answers set body = ''changed'''), -1);
+  perform tests.expect('chosen gates are locked after completion',
+    tests.run('update pisga.mapping_open_answers set focus_gates = ''{1,2}'''), -1);
   perform tests.expect('upsert is refused after completion as well',
     tests.run(format('insert into pisga.mapping_responses (user_id, round, statement_id, score) values (%L, ''start'', %L, 1)
                       on conflict (user_id, round, statement_id) do update set score = excluded.score', a, st)), -1);
   perform tests.expect('participant cannot delete answers', tests.run('delete from pisga.mapping_responses'), -1);
   perform tests.expect('participant cannot undo completion', tests.run('delete from pisga.mapping_completions'), -1);
-  perform tests.expect('participant reads own 14 answers', tests.run('select 1 from pisga.mapping_responses'), 14);
+  perform tests.expect('participant reads own 21 answers', tests.run('select 1 from pisga.mapping_responses'), 21);
 
   foreach u in array array[b, facilitator, learning, mentor, outsider] loop
     perform tests.act_as(u);

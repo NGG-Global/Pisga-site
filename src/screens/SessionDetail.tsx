@@ -1,14 +1,14 @@
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { useMe } from '../auth/AuthProvider';
 import { AddToCalendar, ResourceCard, SessionFacts } from '../components/cards';
+import { MappingTaskCard, ReflectionCard } from '../components/sessionTasks';
 import { Page } from '../components/Shell';
 import { ICON, LoadError, Loading, Tag } from '../components/ui';
 import { strings } from '../content/strings';
 import { useGates, useSessions } from '../data/hooks';
 import { isParticipant } from '../data/types';
-import { formatDayMonth } from '../lib/dates';
-import { isStationOpen, nextSession } from '../lib/programme';
+import { LAST_SESSION, nextSession } from '../lib/programme';
 import { today as getToday } from '../lib/today';
 import { sessionStage } from './Sessions';
 
@@ -22,7 +22,6 @@ export function SessionDetail() {
   const session = sessions.data?.find((x) => x.number === Number(number));
   const gate = session?.gateNumber ? gates.data?.find((g) => g.number === session.gateNumber) : undefined;
   const next = sessions.data ? nextSession(sessions.data, today)?.number : undefined;
-  const open = session ? isStationOpen(session, today) : false;
 
   return (
     <Page>
@@ -49,22 +48,26 @@ export function SessionDetail() {
             </div>
             <SessionFacts session={session} today={today} />
             {session.description && <p className="prose pre">{session.description}</p>}
-            {isParticipant(me.role) && !open && (
-              <span className="small muted">
-                {s.reflection} · {session.date ? strings.common.opensOn(formatDayMonth(session.date)) : strings.common.tbd}
-              </span>
+            {session.date && (
+              <>
+                <span className="brush-line" aria-hidden="true" />
+                <div className="actions">
+                  <AddToCalendar session={session} />
+                </div>
+              </>
             )}
-            <span className="brush-line" aria-hidden="true" />
-            <div className="actions">
-              {isParticipant(me.role) && open && (
-                <Link className="btn btn--primary" to={`/journal/station/${session.number}`}>
-                  {s.toReflection}
-                  <ArrowLeft {...ICON} />
-                </Link>
-              )}
-              <AddToCalendar session={session} />
-            </div>
           </section>
+
+          {isParticipant(me.role) && sessions.data && (
+            <section className="stack gap-5">
+              <h2 className="h2">{s.tasks}</h2>
+              <div className="grid">
+                {session.number === 1 && <MappingTaskCard round="start" sessions={sessions.data} today={today} />}
+                {session.number === LAST_SESSION && <MappingTaskCard round="end" sessions={sessions.data} today={today} />}
+                <ReflectionCard session={session} today={today} />
+              </div>
+            </section>
+          )}
 
           <section className="stack gap-5">
             <h2 className="h2">{s.materials}</h2>

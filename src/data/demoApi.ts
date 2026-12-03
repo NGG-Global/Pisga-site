@@ -14,7 +14,7 @@ import {
   type NorthStarVersion, type Role, type Session, type Settings,
 } from './types';
 
-const STATE_KEY = 'pisga-demo-state-v1';
+const STATE_KEY = 'pisga-demo-state-v2';
 export const DEMO_ROLE_KEY = 'pisga-demo-role';
 
 interface DemoState {
@@ -30,7 +30,7 @@ interface DemoState {
 }
 
 const GATE_TITLES = [
-  'זהות מנהיגותית לעתיד', 'ראייה מערכתית 2035', 'מנהיגות רבודה (בעידן ה־AI)', 'ניווט באי־ודאות',
+  'זהות מנהיגותית לעתיד', 'ראייה מערכתית 2035', 'מנהיגות רבודה בעידן ה־AI', 'ניווט באי־ודאות',
   'עיצוב מחדש', 'השפעה ורישות', 'כישורי העתיד',
 ];
 
@@ -57,15 +57,14 @@ function seed(): DemoState {
   Object.assign(sessions[1], { title: 'Leaving Gravity · ODT', gateNumber: 1 });
 
   const statements: MappingStatement[] = gates.flatMap((g) =>
-    [1, 2].map((order) => ({
+    [1, 2, 3].map((order) => ({
       id: uid(),
       gateNumber: g.number,
       sortOrder: order,
+      title: `[שם הכישור ${order}]`,
       body: `[היגד ${order} של שער ${String(g.number).padStart(2, '0')}]`,
     })),
   );
-  statements[0].body = 'אני מאתגר/ת ומעדכן/ת את דרכי ההובלה שלי בהתאם לראייה עתידית.';
-  statements[1].body = 'אני מעצב/ת את הזהות המנהיגותית שלי לנוכח אתגרי העתיד, ולא רק לנוכח התפקיד הנוכחי.';
 
   const questions: JournalQuestion[] = [1, 2].flatMap((sessionNumber) => [
     { id: uid(), sessionNumber, sortOrder: 1, body: '[שאלת רפלקציה 1]', kind: 'open' as const },
@@ -79,14 +78,19 @@ function seed(): DemoState {
     sessions,
     settings: {
       mappingPublished: true,
-      mappingOpenQuestion: '[השאלה הפתוחה של המיפוי]',
+      mappingTitle: '[כותרת השאלון]',
+      mappingSubtitle: '[כותרת המשנה של השאלון]',
+      mappingIntro: '[ההנחיה למשתתפים לפני מילוי השאלון]',
+      mappingIntroEnd: '',
+      mappingFocusQuestion: '[שאלה מסכמת: בחירת שני שערים]',
+      mappingOpenQuestion: '[שאלה מסכמת: כתיבה חופשית]',
       advisorEnabled: true,
       advisorOpeningMessage: '[הודעת פתיחה: מה היועץ יודע ובמה אפשר להתייעץ איתו]',
       advisorSuggestedQuestions: ['[שאלה מוצעת 1]', '[שאלה מוצעת 2]', '[שאלה מוצעת 3]'],
     },
     statements,
     questions,
-    mapping: { responses: [], openAnswers: {}, completedAt: {} },
+    mapping: { responses: [], openAnswers: {}, focusGates: {}, completedAt: {} },
     entries: [],
     northStar: [],
   };
@@ -198,7 +202,7 @@ export function createDemoApi(): Api {
 
     async getMapping() {
       await pause();
-      return demoRole() === 'participant' ? copy(state.mapping) : { responses: [], openAnswers: {}, completedAt: {} };
+      return demoRole() === 'participant' ? copy(state.mapping) : { responses: [], openAnswers: {}, focusGates: {}, completedAt: {} };
     },
     async saveMappingResponse(round, statementId, score) {
       await pause();
@@ -215,11 +219,19 @@ export function createDemoApi(): Api {
       state.mapping.openAnswers[round] = body;
       persist();
     },
+    async saveMappingFocusGates(round, gates) {
+      await pause();
+      requireParticipant();
+      const valid = gates.length <= 2 && new Set(gates).size === gates.length && gates.every((g) => state.gates.some((x) => x.number === g));
+      if (state.mapping.completedAt[round] || !valid) throw new UserFacingError(strings.common.saveFailed);
+      state.mapping.focusGates[round] = [...gates];
+      persist();
+    },
     async completeMapping(round) {
       await pause();
       requireParticipant();
       const answered = state.mapping.responses.filter((r) => r.round === round).length;
-      if (answered < state.statements.length) throw new UserFacingError(strings.common.saveFailed);
+      if (answered < state.statements.length || state.mapping.focusGates[round]?.length !== 2) throw new UserFacingError(strings.common.saveFailed);
       state.mapping.completedAt[round] = new Date().toISOString();
       persist();
     },
@@ -294,12 +306,12 @@ export function createDemoApi(): Api {
       if (session) session.materials = session.materials.filter((m) => m.id !== material.id);
       persist();
     },
-    async saveMappingStatement(gateNumber, sortOrder, body) {
+    async saveMappingStatement(gateNumber, sortOrder, title, body) {
       await pause();
       requireStaff();
       const existing = state.statements.find((s) => s.gateNumber === gateNumber && s.sortOrder === sortOrder);
-      if (existing) existing.body = body;
-      else state.statements.push({ id: uid(), gateNumber, sortOrder, body });
+      if (existing) Object.assign(existing, { title, body });
+      else state.statements.push({ id: uid(), gateNumber, sortOrder, title, body });
       persist();
     },
     async saveJournalQuestion(sessionNumber, sortOrder, body, kind) {

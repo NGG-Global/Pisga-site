@@ -43,7 +43,7 @@ To work against a Supabase project, create `.env.local` from `.env.example`.
 |---|---|
 | `npm run dev` | Local development server |
 | `npm run build` | Type check and production build into `dist/` |
-| `npm test` | Unit tests of the programme logic (dates, session status, mapping averages) |
+| `npm test` | Unit tests of the programme logic (dates, session status, gate scores, strengths and development focus, order of the statements) |
 | `npm run test:db` | Applies the migrations to a throw-away local PostgreSQL and runs the permission tests |
 | `npm run provision -- <list.csv> [--dry-run]` | Creates accounts from the participant list |
 
@@ -77,7 +77,8 @@ docs/                   Set-up, deployment, data deletion, open items
 - **One design system.** The interface follows the design system derived from the programme
   logo: navy for actions and headings, cyan for decoration and progress and never for text,
   the brush gradient for rare emphasis, at most one background motif per screen.
-- **Content is data.** Session details, mapping statements, reflection questions and advisor
+- **Content is data.** Session details, the questionnaire (statements, title, instructions,
+  closing questions), reflection questions and advisor
   texts are managed by staff in the app. Only the content supplied at hand-off is seeded.
 - **Privacy by database rule, not by interface.** Journal entries, mapping answers,
   north-star sentences and advisor summaries are readable only by the participant who owns

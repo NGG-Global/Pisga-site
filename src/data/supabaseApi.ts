@@ -10,6 +10,11 @@ type Row = Record<string, any>;
 
 const SETTING_KEYS: Record<keyof Settings, string> = {
   mappingPublished: 'mapping_published',
+  mappingTitle: 'mapping_title',
+  mappingSubtitle: 'mapping_subtitle',
+  mappingIntro: 'mapping_intro',
+  mappingIntroEnd: 'mapping_intro_end',
+  mappingFocusQuestion: 'mapping_focus_question',
   mappingOpenQuestion: 'mapping_open_question',
   advisorEnabled: 'advisor_enabled',
   advisorOpeningMessage: 'advisor_opening_message',
@@ -119,6 +124,11 @@ export function createSupabaseApi(): Api {
       const questions = value(SETTING_KEYS.advisorSuggestedQuestions);
       return {
         mappingPublished: value(SETTING_KEYS.mappingPublished) === true,
+        mappingTitle: String(value(SETTING_KEYS.mappingTitle) ?? ''),
+        mappingSubtitle: String(value(SETTING_KEYS.mappingSubtitle) ?? ''),
+        mappingIntro: String(value(SETTING_KEYS.mappingIntro) ?? ''),
+        mappingIntroEnd: String(value(SETTING_KEYS.mappingIntroEnd) ?? ''),
+        mappingFocusQuestion: String(value(SETTING_KEYS.mappingFocusQuestion) ?? ''),
         mappingOpenQuestion: String(value(SETTING_KEYS.mappingOpenQuestion) ?? ''),
         advisorEnabled: value(SETTING_KEYS.advisorEnabled) === true,
         advisorOpeningMessage: String(value(SETTING_KEYS.advisorOpeningMessage) ?? ''),
@@ -128,9 +138,9 @@ export function createSupabaseApi(): Api {
 
     async listMappingStatements(): Promise<MappingStatement[]> {
       const rows = check(
-        await db().from('mapping_statements').select('id, gate_number, sort_order, body').order('gate_number').order('sort_order'),
+        await db().from('mapping_statements').select('id, gate_number, sort_order, title, body').order('gate_number').order('sort_order'),
       ) as Row[];
-      return rows.map((r) => ({ id: r.id, gateNumber: r.gate_number, sortOrder: r.sort_order, body: r.body }));
+      return rows.map((r) => ({ id: r.id, gateNumber: r.gate_number, sortOrder: r.sort_order, title: r.title ?? '', body: r.body }));
     },
 
     async getMaterialUrl(material) {
@@ -144,15 +154,19 @@ export function createSupabaseApi(): Api {
     async getMapping(): Promise<MappingData> {
       const [responses, open, completions] = await Promise.all([
         db().from('mapping_responses').select('round, statement_id, score'),
-        db().from('mapping_open_answers').select('round, body'),
+        db().from('mapping_open_answers').select('round, body, focus_gates'),
         db().from('mapping_completions').select('round, completed_at'),
       ]);
       const data: MappingData = {
         responses: (check(responses) as Row[]).map((r) => ({ round: r.round, statementId: r.statement_id, score: r.score })),
         openAnswers: {},
+        focusGates: {},
         completedAt: {},
       };
-      for (const r of check(open) as Row[]) data.openAnswers[r.round as Round] = r.body;
+      for (const r of check(open) as Row[]) {
+        data.openAnswers[r.round as Round] = r.body;
+        data.focusGates[r.round as Round] = Array.isArray(r.focus_gates) ? r.focus_gates.map(Number) : [];
+      }
       for (const r of check(completions) as Row[]) data.completedAt[r.round as Round] = r.completed_at;
       return data;
     },
@@ -169,6 +183,12 @@ export function createSupabaseApi(): Api {
     async saveMappingOpenAnswer(round, body) {
       const user_id = await userId();
       check(await db().from('mapping_open_answers').upsert({ user_id, round, body }, { onConflict: 'user_id,round' }));
+    },
+
+    // Only the named column is written: the open answer of the same row is left as it is.
+    async saveMappingFocusGates(round, gates) {
+      const user_id = await userId();
+      check(await db().from('mapping_open_answers').upsert({ user_id, round, focus_gates: gates }, { onConflict: 'user_id,round' }));
     },
 
     async completeMapping(round) {
@@ -258,11 +278,11 @@ export function createSupabaseApi(): Api {
       if (error) throw new Error(error.message);
     },
 
-    async saveMappingStatement(gateNumber, sortOrder, body) {
+    async saveMappingStatement(gateNumber, sortOrder, title, body) {
       check(
         await db()
           .from('mapping_statements')
-          .upsert({ gate_number: gateNumber, sort_order: sortOrder, body }, { onConflict: 'gate_number,sort_order' }),
+          .upsert({ gate_number: gateNumber, sort_order: sortOrder, title, body }, { onConflict: 'gate_number,sort_order' }),
       );
     },
 

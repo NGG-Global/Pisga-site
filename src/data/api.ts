@@ -29,6 +29,8 @@ export interface Api {
   getMapping(): Promise<MappingData>;
   saveMappingResponse(round: Round, statementId: string, score: number): Promise<void>;
   saveMappingOpenAnswer(round: Round, body: string): Promise<void>;
+  /** Stores the whole choice at once: none, one or two gate numbers. */
+  saveMappingFocusGates(round: Round, gates: number[]): Promise<void>;
   completeMapping(round: Round): Promise<void>;
   /** Questions of sessions whose date has arrived (all questions for staff). */
   listJournalQuestions(): Promise<JournalQuestion[]>;
@@ -42,7 +44,7 @@ export interface Api {
   saveSession(number: number, input: SessionInput): Promise<void>;
   uploadMaterial(sessionNumber: number, title: string, file: File): Promise<void>;
   removeMaterial(material: Material): Promise<void>;
-  saveMappingStatement(gateNumber: number, sortOrder: number, body: string): Promise<void>;
+  saveMappingStatement(gateNumber: number, sortOrder: number, title: string, body: string): Promise<void>;
   saveJournalQuestion(sessionNumber: number, sortOrder: number, body: string, kind: QuestionKind): Promise<void>;
   removeJournalQuestion(id: string): Promise<void>;
   saveSettings(patch: Partial<Settings>): Promise<void>;

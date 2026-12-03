@@ -31,7 +31,7 @@ function TaskCard({ sessions, today }: { sessions: Session[]; today: string }) {
   let body = <Loading />;
   if (ready) {
     const round: Round = isEndRoundOpen(sessions, today) ? 'end' : 'start';
-    const published = settings.data.mappingPublished && isQuestionnaireComplete(statements.data, gates.data, settings.data.mappingOpenQuestion);
+    const published = settings.data.mappingPublished && isQuestionnaireComplete(statements.data, gates.data, settings.data);
     const mappingDone = !!mapping.data.completedAt[round];
     const pendingStation = [...sessions]
       .sort((a, b) => b.number - a.number)
