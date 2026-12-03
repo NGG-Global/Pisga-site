@@ -34,7 +34,7 @@ function MappingCards({ sessions, today }: { sessions: Session[]; today: string 
   if (!settings.data || !statements.data || !gates.data || !mapping.data) return null;
 
   const c = strings.mappingCard;
-  const ready = settings.data.mappingPublished && isQuestionnaireComplete(statements.data, gates.data, settings.data.mappingOpenQuestion);
+  const ready = settings.data.mappingPublished && isQuestionnaireComplete(statements.data, gates.data, settings.data);
   const startDone = !!mapping.data.completedAt.start;
   const endDone = !!mapping.data.completedAt.end;
   const endOpen = isEndRoundOpen(sessions, today);

@@ -76,28 +76,39 @@ export function AddToCalendar({ session }: { session: Session }) {
   );
 }
 
-/** Date, location and guest speakers of a session, each with its icon. Missing details say so. */
+/**
+ * Date, location and guest speakers of a session, one row each with its icon.
+ * A detail that has not been entered is left out, icon included; with none entered nothing is rendered.
+ */
 export function SessionFacts({ session, today }: { session: Session; today?: string }) {
-  const s = strings.sessions;
   const days = today ? daysUntil(session, today) : null;
+  const location = session.location?.trim();
+  const speakers = session.speakers.map((sp) => sp.name.trim()).filter(Boolean);
+  if (!session.date && !location && speakers.length === 0) return null;
   return (
-    <div className="stack gap-2">
-      <span className="fact">
-        <CalendarDays {...ICON} />
-        <span>
-          {session.date ? <span className="ltr">{formatDate(session.date)}</span> : s.dateTbd}
-          {session.date && days !== null && today !== undefined && session.date >= today && <> · {strings.home.inDays(days)}</>}
+    <span className="facts">
+      {session.date && (
+        <span className="fact">
+          <CalendarDays {...ICON} />
+          <span>
+            <span className="ltr">{formatDate(session.date)}</span>
+            {days !== null && today !== undefined && session.date >= today && <> · {strings.home.inDays(days)}</>}
+          </span>
         </span>
-      </span>
-      <span className="fact">
-        <MapPin {...ICON} />
-        <span>{session.location ?? s.locationTbd}</span>
-      </span>
-      <span className="fact">
-        <Users {...ICON} />
-        <span>{s.speakers(session.speakers.length ? session.speakers.map((sp) => sp.name).join(', ') : strings.common.tbd)}</span>
-      </span>
-    </div>
+      )}
+      {location && (
+        <span className="fact">
+          <MapPin {...ICON} />
+          <span>{location}</span>
+        </span>
+      )}
+      {speakers.length > 0 && (
+        <span className="fact">
+          <Users {...ICON} />
+          <span>{strings.sessions.speakers(speakers.join(', '))}</span>
+        </span>
+      )}
+    </span>
   );
 }
 

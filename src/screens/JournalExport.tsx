@@ -107,6 +107,16 @@ export function JournalExport() {
                   </div>
                 ))}
               </div>
+              {(mapping.data.focusGates[round] ?? []).length > 0 && (
+                <>
+                  <h3>{settings.data.mappingFocusQuestion}</h3>
+                  <p>
+                    {(mapping.data.focusGates[round] ?? [])
+                      .map((n) => `${pad2(n)} ${gates.data.find((g) => g.number === n)?.title ?? ''}`)
+                      .join(' · ')}
+                  </p>
+                </>
+              )}
               {(mapping.data.openAnswers[round] ?? '').trim() !== '' && (
                 <>
                   <h3>{settings.data.mappingOpenQuestion}</h3>

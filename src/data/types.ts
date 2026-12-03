@@ -55,6 +55,16 @@ export interface SessionInput {
 
 export interface Settings {
   mappingPublished: boolean;
+  /** Title and subtitle of the questionnaire, shown on its opening screen. */
+  mappingTitle: string;
+  mappingSubtitle: string;
+  /** Instructions shown before the statements. */
+  mappingIntro: string;
+  /** Instructions for the closing round. Empty: the opening round's instructions are used. */
+  mappingIntroEnd: string;
+  /** Closing question 1: the participant chooses two gates. */
+  mappingFocusQuestion: string;
+  /** Closing question 2: free text. */
   mappingOpenQuestion: string;
   advisorEnabled: boolean;
   advisorOpeningMessage: string;
@@ -65,6 +75,8 @@ export interface MappingStatement {
   id: string;
   gateNumber: number;
   sortOrder: number;
+  /** Name of the skill the statement measures. Not shown while the participant answers. */
+  title: string;
   body: string;
 }
 
@@ -77,6 +89,8 @@ export interface MappingResponse {
 export interface MappingData {
   responses: MappingResponse[];
   openAnswers: Partial<Record<Round, string>>;
+  /** The gates chosen in the closing question, by gate number. Two when the round is complete. */
+  focusGates: Partial<Record<Round, number[]>>;
   completedAt: Partial<Record<Round, string>>;
 }
 

@@ -1,14 +1,47 @@
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Sprout, Star } from 'lucide-react';
+import { lazy, Suspense } from 'react';
 import { Link } from 'react-router-dom';
-import { Radar } from '../components/Radar';
 import { Page } from '../components/Shell';
 import { ICON, LoadError, Loading, PageTitle } from '../components/ui';
 import { strings } from '../content/strings';
 import { useGates, useMapping, useSessions, useSettings, useStatements } from '../data/hooks';
-import { pad2 } from '../lib/dates';
-import { formatAverage, gateAverages, isEndRoundOpen } from '../lib/programme';
+import type { Gate, Round } from '../data/types';
+import { formatDate, pad2, todayInIsrael } from '../lib/dates';
+import { formatAverage, formatChange, gateAverages, isEndRoundOpen, rankGates, scoreChange, type GateAverage } from '../lib/programme';
 import { today as getToday } from '../lib/today';
 
+// The chart library is loaded only when a map is shown.
+const Radar = lazy(() => import('../components/Radar').then((module) => ({ default: module.Radar })));
+
+const gateName = (gate: Gate) => (
+  <>
+    <span className="num">{pad2(gate.number)}</span> {gate.title}
+  </>
+);
+
+function RankCard({ icon, title, hint, rows }: { icon: React.ReactNode; title: string; hint: string; rows: GateAverage[] }) {
+  return (
+    <section className="card stack gap-4">
+      <div className="card__head">
+        {icon}
+        <div className="stack">
+          <h2 className="h3">{title}</h2>
+          <span className="small muted">{hint}</span>
+        </div>
+      </div>
+      <ul className="rank rows">
+        {rows.map((row) => (
+          <li key={row.gate.number}>
+            <span>{gateName(row.gate)}</span>
+            <strong className="ltr">{formatAverage(row.average)}</strong>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** The result of the questionnaire: radar, strengths, development focus, scores, and the closing answers. */
 export function LeadershipMap() {
   const gates = useGates();
   const statements = useStatements();
@@ -25,9 +58,12 @@ export function LeadershipMap() {
   const end = ready ? gateAverages(gates.data, statements.data, mapping.data.responses, 'end') : [];
   const both = startDone && endDone;
   const primary = endDone ? end : start;
-  const openAnswers = ready
-    ? ([['start', m.start], ['end', m.end]] as const).filter(([round]) => mapping.data.completedAt[round] && (mapping.data.openAnswers[round] ?? '').trim() !== '')
-    : [];
+  const ranking = rankGates(primary);
+  const rounds = ([['start', m.start], ['end', m.end]] as Array<[Round, string]>).filter(([round]) => mapping.data?.completedAt[round]);
+  const filledOn = (round: Round) => {
+    const at = mapping.data?.completedAt[round];
+    return at ? formatDate(todayInIsrael(new Date(at))) : '';
+  };
 
   return (
     <Page narrow footer={false}>
@@ -35,52 +71,110 @@ export function LeadershipMap() {
         <ArrowRight {...ICON} />
         {strings.journal.back}
       </Link>
-      <PageTitle title={m.title} rule />
+      <PageTitle title={m.title} rule>
+        {ready && rounds.length > 0 && (
+          <p className="muted">
+            {rounds.map(([round, label], i) => (
+              <span key={round}>
+                {i > 0 && ' · '}
+                {label}: <span className="ltr">{filledOn(round)}</span>
+              </span>
+            ))}
+          </p>
+        )}
+      </PageTitle>
       {queries.some((q) => q.isError) && <LoadError onRetry={() => queries.forEach((q) => void q.refetch())} />}
       {!ready && !queries.some((q) => q.isError) && <Loading />}
       {ready && !startDone && !endDone && <p className="muted">{m.empty}</p>}
       {ready && (startDone || endDone) && (
         <>
           <section className="card stack gap-4">
-            <Radar primary={primary} comparison={both ? start : undefined} />
+            <Suspense fallback={<Loading />}>
+              <Radar primary={primary} comparison={both ? start : undefined} />
+            </Suspense>
             {both && (
               <div className="legend">
                 <span>
-                  <i className="dashed" aria-hidden="true" />
+                  <i className="legend__start" aria-hidden="true" />
                   {m.start}
                 </span>
                 <span>
-                  <i aria-hidden="true" />
+                  <i className="legend__end" aria-hidden="true" />
                   {m.end}
                 </span>
               </div>
             )}
           </section>
-          <section className="card averages rows">
-            {both && (
-              <div className="label">
-                <span />
-                <span>
-                  {m.start} · {m.end}
-                </span>
-              </div>
-            )}
-            {primary.map((row, i) => (
-              <div key={row.gate.number}>
-                <span>
-                  <span className="num">{pad2(row.gate.number)}</span> · {row.gate.title}
-                </span>
-                <strong className="ltr">{both ? `${formatAverage(start[i].average)} · ${formatAverage(end[i].average)}` : formatAverage(row.average)}</strong>
-              </div>
-            ))}
+
+          <div className="grid">
+            <RankCard icon={<Star {...ICON} />} title={m.strengths} hint={m.strengthsHint} rows={ranking.strengths} />
+            <RankCard icon={<Sprout {...ICON} />} title={m.development} hint={m.developmentHint} rows={ranking.development} />
+          </div>
+
+          <section className="card stack gap-4">
+            <h2 className="h3">{both ? m.compare : m.scores}</h2>
+            <table className="score-table">
+              <thead>
+                <tr>
+                  <th scope="col">{m.colGate}</th>
+                  {both ? (
+                    <>
+                      <th scope="col">{m.colBefore}</th>
+                      <th scope="col">{m.colAfter}</th>
+                      <th scope="col">{m.colChange}</th>
+                    </>
+                  ) : (
+                    <th scope="col">{m.colScore}</th>
+                  )}
+                </tr>
+              </thead>
+              <tbody>
+                {primary.map((row, i) => (
+                  <tr key={row.gate.number}>
+                    <th scope="row">{gateName(row.gate)}</th>
+                    {both ? (
+                      <>
+                        <td className="ltr">{formatAverage(start[i].average)}</td>
+                        <td className="ltr">{formatAverage(end[i].average)}</td>
+                        <td className="ltr strong">{formatChange(scoreChange(start[i].average, end[i].average))}</td>
+                      </>
+                    ) : (
+                      <td className="ltr strong">{formatAverage(row.average)}</td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </section>
-          {openAnswers.map(([round, label]) => (
-            <section key={round} className="card card--sky stack gap-2">
-              <span className="label">{both ? `${m.openAnswer} · ${label}` : m.openAnswer}</span>
-              <span className="small muted">{settings.data.mappingOpenQuestion}</span>
-              <p className="pre">{mapping.data.openAnswers[round]}</p>
-            </section>
-          ))}
+
+          <section className="stack gap-3">
+            <h2 className="h3">{m.closing}</h2>
+            {rounds.map(([round, label]) => {
+              const chosen = (mapping.data.focusGates[round] ?? []).map((n) => gates.data.find((g) => g.number === n)).filter((g): g is Gate => !!g);
+              const answer = (mapping.data.openAnswers[round] ?? '').trim();
+              return (
+                <div key={round} className="card card--sky stack gap-4">
+                  {both && <span className="label">{label}</span>}
+                  {chosen.length > 0 && (
+                    <div className="stack gap-2">
+                      <span className="small muted">{settings.data.mappingFocusQuestion}</span>
+                      <ul className="chips">
+                        {chosen.map((g) => (
+                          <li key={g.number}>{gateName(g)}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  <div className="stack gap-2">
+                    <span className="small muted">{settings.data.mappingOpenQuestion}</span>
+                    <p className={answer ? 'pre' : 'small muted'}>{answer || m.noAnswer}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </section>
+
+          <p className="small muted">{m.disclaimer}</p>
         </>
       )}
       <div className="actions">

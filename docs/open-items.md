@@ -79,27 +79,58 @@ That system draws four screens (login, home, my journey, advisor) and names thre
 16. A session counts as completed when staff mark it completed, or automatically from the
    day after its date.
 17. The "next session" is the lowest-numbered session not yet completed, even if its date is
-   undetermined; the home card then says the date is not yet set. On the day itself the card
+   undetermined; the home card then shows no date row. On the day itself the card
    reads `היום`, the day before `מחר`.
-18. Missing details are worded `נושא המפגש: טרם נקבע`, `תאריך: טרם נקבע`,
-   `מיקום ומרצים אורחים: טרם נקבע`.
+18. A session's date, location and guest speakers are shown as one row each, with an icon,
+   by the same component on the sessions list, the session page and the home card. A detail
+   that has not been entered is left out with its icon (decision of December 2026). A missing
+   title is still worded `נושא המפגש: טרם נקבע`; the journey stations and the content
+   management list still word a missing date or location as `טרם נקבע`.
 19. Session 02 was seeded as `Leaving Gravity · ODT`, gate 01, as it appears in the screens.
 
 ### Mapping questionnaire
 
-20. Staff publish the questionnaire with a switch; it can be published only when all fourteen
-    statements and the open question exist. Until then participants see `בהכנה`.
-21. Answers save one by one. When the participant finishes, the round is locked and cannot
-    be edited ("filled once").
+The questionnaire follows the document "פסגה | פרופיל המנהיגות שלי 2035" supplied on
+3 December 2026: 21 statements, three per gate, a five-step scale, and two closing questions.
+Its wording is data (migration `20261203000001_pisga_mapping_2035.sql`) and is edited by staff
+in content management; only the five scale labels are interface text.
+
+20. Staff publish the questionnaire with a switch; it can be published only when all 21
+    statements and both closing questions exist. Until then participants see `בהכנה`.
+21. Answers save one by one. When the participant sends the questionnaire, the round is
+    locked and cannot be edited; the database refuses any later change.
 22. The opening round does not close on the date of session 1; it stays available until it
-    is completed. The closing round opens on the date of session 12 and is titled
-    `מיפוי סיום המסע`.
-23. `להיגד הקודם` and `להיגד הבא` links were added so that an answer can be reviewed before
-    finishing.
+    is completed, or until the closing round opens. The closing round opens on the date of
+    session 12. The two rounds are worded `תחילת המסע` and `סיום המסע`.
+23. `להיגד הקודם` and `להיגד הבא` links let an answer be reviewed before sending.
 24. On the leadership map the main button reads `חזרה למסע שלי`; nothing remains to be
     saved at that point.
-25. With both rounds completed, the map shows the opening round as a dashed outline and the
-    closing round as the filled shape, with a worded legend and both averages in the list.
+25. With both rounds completed, the map shows the opening round as a dashed violet outline
+    and the closing round as the solid navy shape, with a worded legend and a table of
+    before, after and change for each gate.
+25a. **Order of the statements.** Statements are shown one per screen, mixed and without the
+    gate's name. The order is fixed for each participant and round (derived from the account
+    and the round), so a participant who leaves continues where they stopped. The two rounds
+    of one participant are mixed differently.
+25b. **Scores.** A gate's score is the mean of its three statements, rounded to one decimal
+    place. Strengths are the two highest gates and development focus the two lowest; equal
+    scores are ordered by gate number, and a gate is never listed in both. The change column
+    is the difference of the two rounded scores, so the table adds up as shown.
+25c. **Closing questions.** Choosing exactly two gates is required to send the questionnaire;
+    the open question may be left empty. **Awaiting confirmation.**
+25d. **Wording of the closing round.** The supplied instructions and closing questions speak of
+    the start of the journey. Staff can enter separate instructions for the closing round;
+    when that field is empty the opening round's instructions are shown. The two closing
+    questions are the same in both rounds. **Awaiting confirmation.**
+25e. **Where the questionnaire is reached.** The page of session 1 carries the opening round and
+    the page of session 12 the closing round, each as a task card; every session page carries
+    its reflection, locked with its opening date until the session's date. The same tasks
+    remain on "המסע שלי" and on the home screen.
+25f. **Chart.** The radar is drawn with Recharts, loaded only when a map is opened. Axis labels
+    are the gate number and name; the scale runs from the centre (0) to 5 with a ring for
+    each score from 1 to 5, as in the sample chart of the supplied document.
+25g. **No staff reports.** Staff cannot read participants' answers: the database has no policy
+    that would allow it. Reports and exports for staff were not built, by decision.
 
 ### Journal
 
