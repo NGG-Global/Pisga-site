@@ -1,4 +1,4 @@
-import { ArrowLeft, BookOpen, CalendarDays, CalendarPlus, CirclePlay, Download, File, FileText, MapPin, Users } from 'lucide-react';
+import { ArrowLeft, BookOpen, CalendarDays, CalendarPlus, CirclePlay, Download, ExternalLink, File, FileText, Link2, MapPin, Users } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { strings } from '../content/strings';
@@ -6,19 +6,45 @@ import { api } from '../data';
 import type { Material, Session } from '../data/types';
 import { downloadBlob, sessionCalendarFile } from '../lib/calendar';
 import { formatDate, pad2 } from '../lib/dates';
-import { materialKind, type MaterialKind } from '../lib/materials';
+import { linkHost, materialKind, type MaterialKind } from '../lib/materials';
 import { daysUntil } from '../lib/programme';
 import { brand } from '../theme/brand';
 import { ICON, Tag } from './ui';
 
-const KIND_ICON: Record<MaterialKind, typeof File> = { presentation: File, document: FileText, video: CirclePlay, file: BookOpen };
+const KIND_ICON: Record<MaterialKind, typeof File> = { presentation: File, document: FileText, video: CirclePlay, link: Link2, file: BookOpen };
 
-/** A learning material: icon tile, "type · session" label, title, and the download action. The whole card is the control. */
+/** A learning material: icon tile, "type · session" label, title, and the action. The whole card is the control. */
 export function ResourceCard({ material }: { material: Material }) {
   const [failed, setFailed] = useState(false);
-  const kind = materialKind(material.fileExt);
+  const kind = materialKind(material);
   const KindIcon = KIND_ICON[kind];
   const m = strings.materials;
+  const tile = (
+    <span className="row">
+      <span className={`resource__tile${kind === 'video' ? ' resource__tile--video' : ''}`}>
+        <KindIcon {...ICON} />
+      </span>
+      <span className="label">
+        {m.kinds[kind]} · {strings.common.session(material.sessionNumber)}
+      </span>
+    </span>
+  );
+
+  // A link opens the external page in a new tab; nothing is embedded in the site.
+  if (material.source === 'link' && material.url) {
+    const host = linkHost(material);
+    return (
+      <a className="card resource" href={material.url} target="_blank" rel="noopener noreferrer" aria-label={m.openAria(material.title)}>
+        {tile}
+        <span className="resource__title">{material.title}</span>
+        <span className="link" style={{ minHeight: 0 }}>
+          {kind === 'video' ? <CirclePlay {...ICON} /> : <ExternalLink {...ICON} />}
+          {kind === 'video' ? m.watch : m.open}
+          {host && <span className="label ltr">{host}</span>}
+        </span>
+      </a>
+    );
+  }
 
   async function open() {
     setFailed(false);
@@ -36,14 +62,7 @@ export function ResourceCard({ material }: { material: Material }) {
 
   return (
     <button type="button" className="card resource" onClick={() => void open()} aria-label={strings.sessions.download(material.title)}>
-      <span className="row">
-        <span className={`resource__tile${kind === 'video' ? ' resource__tile--video' : ''}`}>
-          <KindIcon {...ICON} />
-        </span>
-        <span className="label">
-          {m.kinds[kind]} · {strings.common.session(material.sessionNumber)}
-        </span>
-      </span>
+      {tile}
       <span className="resource__title">{material.title}</span>
       <span className="link" style={{ minHeight: 0 }}>
         {kind === 'video' ? <CirclePlay {...ICON} /> : <Download {...ICON} />}

@@ -28,6 +28,9 @@ function check<T>(result: { data: T; error: { message: string } | null }): T {
 
 const bySort = (a: Row, b: Row) => a.sort_order - b.sort_order;
 
+/** Newer materials get a higher number, so lists can show the latest first. Fits the smallint column. */
+const newSortOrder = () => Math.floor(Date.now() / 1000) % 32000;
+
 export function createSupabaseApi(): Api {
   const supabase = createSupabase();
   const db = () => supabase;
@@ -110,8 +113,11 @@ export function createSupabaseApi(): Api {
             id: m.id,
             sessionNumber: m.session_number,
             title: m.title,
+            source: m.kind === 'link' ? 'link' : 'file',
             storagePath: m.storage_path,
             fileExt: m.file_ext,
+            url: m.url,
+            published: m.published !== false,
             sortOrder: m.sort_order,
           }),
         ),
@@ -144,6 +150,10 @@ export function createSupabaseApi(): Api {
     },
 
     async getMaterialUrl(material) {
+      if (material.source === 'link' || !material.storagePath) {
+        if (!material.url) throw new Error('The material has no address');
+        return material.url;
+      }
       const { data, error } = await supabase.storage.from(MATERIALS_BUCKET).createSignedUrl(material.storagePath, 120, {
         download: material.fileExt ? `${material.title}.${material.fileExt}` : material.title,
       });
@@ -257,7 +267,7 @@ export function createSupabaseApi(): Api {
       }
     },
 
-    async uploadMaterial(sessionNumber, title, file) {
+    async uploadMaterial(sessionNumber, title, file, published) {
       const ext = (file.name.includes('.') ? file.name.split('.').pop() ?? '' : '').toLowerCase().replace(/[^a-z0-9]/g, '');
       const folder = `session-${String(sessionNumber).padStart(2, '0')}`;
       const path = `${folder}/${crypto.randomUUID()}${ext ? `.${ext}` : ''}`;
@@ -265,15 +275,30 @@ export function createSupabaseApi(): Api {
       if (upload.error) throw new Error(upload.error.message);
       const insert = await db()
         .from('session_materials')
-        .insert({ session_number: sessionNumber, title, storage_path: path, file_ext: ext || null, sort_order: Math.floor(Date.now() / 1000) % 32000 });
+        .insert({
+          session_number: sessionNumber, title, kind: 'file', storage_path: path, file_ext: ext || null, published, sort_order: newSortOrder(),
+        });
       if (insert.error) {
         await supabase.storage.from(MATERIALS_BUCKET).remove([path]);
         throw new Error(insert.error.message);
       }
     },
 
+    async addMaterialLink(sessionNumber, title, url, published) {
+      check(
+        await db()
+          .from('session_materials')
+          .insert({ session_number: sessionNumber, title, kind: 'link', url, published, sort_order: newSortOrder() }),
+      );
+    },
+
+    async setMaterialPublished(material, published) {
+      check(await db().from('session_materials').update({ published }).eq('id', material.id));
+    },
+
     async removeMaterial(material) {
       check(await db().from('session_materials').delete().eq('id', material.id));
+      if (material.source === 'link' || !material.storagePath) return;
       const { error } = await supabase.storage.from(MATERIALS_BUCKET).remove([material.storagePath]);
       if (error) throw new Error(error.message);
     },

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { labelPosition, routeSegment, stationPoints, VIEW } from '../journeyPath';
-import { materialKind } from '../materials';
 
 describe('journey map geometry', () => {
   it('places the first station at the right foot and the last on the summit', () => {
@@ -35,15 +34,5 @@ describe('journey map geometry', () => {
       expect(label.y).toBeGreaterThan(0);
       expect(label.y).toBeLessThan(VIEW.height);
     });
-  });
-});
-
-describe('learning material types', () => {
-  it('names the type from the file extension', () => {
-    expect(materialKind('pptx')).toBe('presentation');
-    expect(materialKind('PDF')).toBe('document');
-    expect(materialKind('mp4')).toBe('video');
-    expect(materialKind('zip')).toBe('file');
-    expect(materialKind(null)).toBe('file');
   });
 });

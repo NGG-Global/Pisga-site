@@ -8,6 +8,7 @@ import { ICON, LoadError, Loading, Tag } from '../components/ui';
 import { strings } from '../content/strings';
 import { useGates, useSessions } from '../data/hooks';
 import { isParticipant } from '../data/types';
+import { publishedMaterials } from '../lib/materials';
 import { LAST_SESSION, nextSession } from '../lib/programme';
 import { today as getToday } from '../lib/today';
 import { sessionStage } from './Sessions';
@@ -71,11 +72,11 @@ export function SessionDetail() {
 
           <section className="stack gap-5">
             <h2 className="h2">{s.materials}</h2>
-            {session.materials.length === 0 ? (
+            {publishedMaterials(session).length === 0 ? (
               <p className="muted">{s.noMaterials}</p>
             ) : (
               <div className="grid">
-                {session.materials.map((material) => (
+                {publishedMaterials(session).map((material) => (
                   <ResourceCard key={material.id} material={material} />
                 ))}
               </div>

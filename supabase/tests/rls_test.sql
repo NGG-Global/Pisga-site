@@ -67,7 +67,15 @@ insert into pisga.profiles (user_id, display_name)
 insert into pisga.journal_questions (id, session_number, sort_order, body, kind) values
   ('10000000-0000-0000-0000-000000000001', 1, 1, 'question s1', 'open'),
   ('10000000-0000-0000-0000-000000000002', 2, 1, 'question s2', 'open');
-insert into storage.objects (bucket_id, name) values ('pisga-materials', 'session-01/file.pdf');
+-- Learning materials: a published file, a draft file and a published link.
+insert into pisga.session_materials (session_number, title, storage_path, file_ext, published) values
+  (1, 'published file', 'session-01/file.pdf', 'pdf', true),
+  (1, 'draft file', 'session-01/draft.pdf', 'pdf', false);
+insert into pisga.session_materials (session_number, title, kind, url, published) values
+  (1, 'published link', 'link', 'https://www.youtube.com/watch?v=example', true);
+insert into storage.objects (bucket_id, name) values
+  ('pisga-materials', 'session-01/file.pdf'),
+  ('pisga-materials', 'session-01/draft.pdf');
 
 do $$
 declare
@@ -101,7 +109,6 @@ begin
     perform tests.act_as(u);
     perform tests.expect('member reads 12 sessions', tests.run('select 1 from pisga.sessions'), 12);
     perform tests.expect('member reads 7 gates', tests.run('select 1 from pisga.gates'), 7);
-    perform tests.expect('member reads stored files', tests.run('select 1 from storage.objects'), 1);
     perform tests.expect('member reads only own membership', tests.run('select 1 from pisga.app_memberships'), 1);
     perform tests.expect('member reads only own profile', tests.run('select 1 from pisga.profiles'), 1);
   end loop;
@@ -114,12 +121,48 @@ begin
     perform tests.expect('participant/mentor cannot edit a statement', tests.run('update pisga.mapping_statements set body = ''x'''), 0);
     perform tests.expect('member reads the 21 statements', tests.run('select 1 from pisga.mapping_statements'), 21);
     perform tests.expect('participant/mentor cannot add a question', tests.run('insert into pisga.journal_questions (session_number, sort_order, body) values (3, 1, ''x'')'), -1);
+    perform tests.expect('participant/mentor sees only published materials', tests.run('select 1 from pisga.session_materials'), 2);
+    perform tests.expect('participant/mentor reads only published files', tests.run('select 1 from storage.objects'), 1);
+    perform tests.expect('participant/mentor cannot publish a draft', tests.run('update pisga.session_materials set published = true'), 0);
+    perform tests.expect('participant/mentor cannot add a link',
+      tests.run('insert into pisga.session_materials (session_number, title, kind, url) values (1, ''x'', ''link'', ''https://example.com'')'), -1);
     perform tests.expect('participant/mentor cannot upload a file', tests.run('insert into storage.objects (bucket_id, name) values (''pisga-materials'', ''x'')'), -1);
     perform tests.expect('participant/mentor cannot delete a file', tests.run('delete from storage.objects'), 0);
     perform tests.expect('participant/mentor cannot grant a membership',
       tests.run(format('insert into pisga.app_memberships (user_id, role) values (%L, ''ngg_facilitator'')', outsider)), -1);
     perform tests.expect('participant/mentor cannot change own role', tests.run('update pisga.app_memberships set role = ''ngg_facilitator'''), -1);
   end loop;
+
+  foreach u in array array[facilitator, learning] loop
+    perform tests.act_as(u);
+    perform tests.expect('staff sees drafts', tests.run('select 1 from pisga.session_materials'), 3);
+    perform tests.expect('staff reads every stored file', tests.run('select 1 from storage.objects'), 2);
+  end loop;
+
+  perform tests.act_as(facilitator);
+  perform tests.expect('staff publishes a draft', tests.run('update pisga.session_materials set published = true where title = ''draft file'''), 1);
+  perform tests.act_as(a);
+  perform tests.expect('participant sees a material once published', tests.run('select 1 from pisga.session_materials'), 3);
+  perform tests.expect('participant reads its file once published', tests.run('select 1 from storage.objects'), 2);
+  perform tests.act_as(facilitator);
+  perform tests.expect('staff withdraws a material', tests.run('update pisga.session_materials set published = false where title = ''draft file'''), 1);
+  perform tests.act_as(a);
+  perform tests.expect('participant loses the withdrawn material', tests.run('select 1 from pisga.session_materials'), 2);
+  perform tests.expect('participant loses the withdrawn file', tests.run('select 1 from storage.objects'), 1);
+
+  perform tests.act_as(facilitator);
+  perform tests.expect('staff adds a link',
+    tests.run('insert into pisga.session_materials (session_number, title, kind, url) values (2, ''new link'', ''link'', ''https://vimeo.com/1'')'), 1);
+  perform tests.expect('a link must start with https://',
+    tests.run('insert into pisga.session_materials (session_number, title, kind, url) values (2, ''x'', ''link'', ''http://example.com'')'), -1);
+  perform tests.expect('a javascript: link is refused',
+    tests.run('insert into pisga.session_materials (session_number, title, kind, url) values (2, ''x'', ''link'', ''javascript:alert(1)'')'), -1);
+  perform tests.expect('a link cannot point at a stored file',
+    tests.run('insert into pisga.session_materials (session_number, title, kind, url, storage_path) values (2, ''x'', ''link'', ''https://example.com'', ''session-02/a.pdf'')'), -1);
+  perform tests.expect('a file needs a stored path',
+    tests.run('insert into pisga.session_materials (session_number, title) values (2, ''x'')'), -1);
+  perform tests.act_as(a);
+  perform tests.expect('a new material is a draft until published', tests.run('select 1 from pisga.session_materials'), 2);
 
   foreach u in array array[facilitator, learning] loop
     perform tests.act_as(u);

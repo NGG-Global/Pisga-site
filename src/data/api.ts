@@ -42,7 +42,9 @@ export interface Api {
 
   // --- content management (staff only) ---
   saveSession(number: number, input: SessionInput): Promise<void>;
-  uploadMaterial(sessionNumber: number, title: string, file: File): Promise<void>;
+  uploadMaterial(sessionNumber: number, title: string, file: File, published: boolean): Promise<void>;
+  addMaterialLink(sessionNumber: number, title: string, url: string, published: boolean): Promise<void>;
+  setMaterialPublished(material: Material, published: boolean): Promise<void>;
   removeMaterial(material: Material): Promise<void>;
   saveMappingStatement(gateNumber: number, sortOrder: number, title: string, body: string): Promise<void>;
   saveJournalQuestion(sessionNumber: number, sortOrder: number, body: string, kind: QuestionKind): Promise<void>;

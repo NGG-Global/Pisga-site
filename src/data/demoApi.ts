@@ -35,6 +35,7 @@ const GATE_TITLES = [
 ];
 
 const uid = () => crypto.randomUUID();
+const nextSortOrder = (session: Session) => Math.max(-1, ...session.materials.map((m) => m.sortOrder)) + 1;
 
 function seed(): DemoState {
   const gates = GATE_TITLES.map((title, i) => ({ number: i + 1, title }));
@@ -51,8 +52,10 @@ function seed(): DemoState {
   }));
   Object.assign(sessions[0], { title: 'Leaving Gravity', date: '2026-12-30', gateNumber: 1 });
   sessions[0].materials = [
-    { id: uid(), sessionNumber: 1, title: '[שם המסמך]', storagePath: 'demo/1.pdf', fileExt: 'pdf', sortOrder: 0 },
-    { id: uid(), sessionNumber: 1, title: '[מצגת המפגש]', storagePath: 'demo/2.pptx', fileExt: 'pptx', sortOrder: 1 },
+    { id: uid(), sessionNumber: 1, title: '[שם המסמך]', source: 'file', storagePath: 'demo/1.pdf', fileExt: 'pdf', url: null, published: true, sortOrder: 0 },
+    { id: uid(), sessionNumber: 1, title: '[מצגת המפגש]', source: 'file', storagePath: 'demo/2.pptx', fileExt: 'pptx', url: null, published: true, sortOrder: 1 },
+    { id: uid(), sessionNumber: 1, title: '[סרטון לצפייה]', source: 'link', storagePath: null, fileExt: null, url: 'https://www.youtube.com/', published: true, sortOrder: 2 },
+    { id: uid(), sessionNumber: 1, title: '[מסמך בהכנה]', source: 'file', storagePath: 'demo/3.docx', fileExt: 'docx', url: null, published: false, sortOrder: 3 },
   ];
   Object.assign(sessions[1], { title: 'Leaving Gravity · ODT', gateNumber: 1 });
 
@@ -99,7 +102,14 @@ function seed(): DemoState {
 function load(): DemoState {
   try {
     const raw = localStorage.getItem(STATE_KEY);
-    if (raw) return JSON.parse(raw) as DemoState;
+    if (raw) {
+      const saved = JSON.parse(raw) as DemoState;
+      // Materials saved before links and publishing existed are published files.
+      for (const session of saved.sessions) {
+        session.materials = session.materials.map((m) => ({ ...m, source: m.source ?? 'file', url: m.url ?? null, published: m.published ?? true }));
+      }
+      return saved;
+    }
   } catch {
     /* fall through to a fresh state */
   }
@@ -186,7 +196,10 @@ export function createDemoApi(): Api {
     },
     async listSessions() {
       await pause();
-      return copy(state.sessions);
+      const sessions = copy(state.sessions);
+      // As in the database: only staff see drafts.
+      if (!isStaff(demoRole())) for (const session of sessions) session.materials = session.materials.filter((m) => m.published);
+      return sessions;
     },
     async getSettings() {
       await pause();
@@ -196,7 +209,8 @@ export function createDemoApi(): Api {
       await pause();
       return copy(state.statements);
     },
-    async getMaterialUrl() {
+    async getMaterialUrl(material) {
+      if (material.source === 'link' && material.url) return material.url;
       return URL.createObjectURL(new Blob([strings.demo.file], { type: 'text/plain;charset=utf-8' }));
     },
 
@@ -288,15 +302,30 @@ export function createDemoApi(): Api {
       });
       persist();
     },
-    async uploadMaterial(sessionNumber, title, file) {
+    async uploadMaterial(sessionNumber, title, file, published) {
       await pause(400);
       requireStaff();
       const session = state.sessions.find((s) => s.number === sessionNumber);
       if (!session) throw new Error('Demo: unknown session');
       const ext = file.name.includes('.') ? (file.name.split('.').pop() ?? '').toLowerCase() : '';
       session.materials.push({
-        id: uid(), sessionNumber, title, storagePath: `demo/${uid()}`, fileExt: ext || null, sortOrder: session.materials.length,
+        id: uid(), sessionNumber, title, source: 'file', storagePath: `demo/${uid()}`, fileExt: ext || null, url: null, published, sortOrder: nextSortOrder(session),
       });
+      persist();
+    },
+    async addMaterialLink(sessionNumber, title, url, published) {
+      await pause();
+      requireStaff();
+      const session = state.sessions.find((s) => s.number === sessionNumber);
+      if (!session) throw new Error('Demo: unknown session');
+      session.materials.push({ id: uid(), sessionNumber, title, source: 'link', storagePath: null, fileExt: null, url, published, sortOrder: nextSortOrder(session) });
+      persist();
+    },
+    async setMaterialPublished(material, published) {
+      await pause();
+      requireStaff();
+      const found = state.sessions.flatMap((s) => s.materials).find((m) => m.id === material.id);
+      if (found) found.published = published;
       persist();
     },
     async removeMaterial(material) {

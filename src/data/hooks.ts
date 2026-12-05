@@ -50,7 +50,17 @@ export const useSaveNorthStar = () =>
 export const useSaveSession = () =>
   useInvalidating((a: { number: number; input: SessionInput }) => api().saveSession(a.number, a.input), [keys.sessions]);
 export const useUploadMaterial = () =>
-  useInvalidating((a: { sessionNumber: number; title: string; file: File }) => api().uploadMaterial(a.sessionNumber, a.title, a.file), [keys.sessions]);
+  useInvalidating(
+    (a: { sessionNumber: number; title: string; file: File; published: boolean }) => api().uploadMaterial(a.sessionNumber, a.title, a.file, a.published),
+    [keys.sessions],
+  );
+export const useAddMaterialLink = () =>
+  useInvalidating(
+    (a: { sessionNumber: number; title: string; url: string; published: boolean }) => api().addMaterialLink(a.sessionNumber, a.title, a.url, a.published),
+    [keys.sessions],
+  );
+export const useSetMaterialPublished = () =>
+  useInvalidating((a: { material: Material; published: boolean }) => api().setMaterialPublished(a.material, a.published), [keys.sessions]);
 export const useRemoveMaterial = () =>
   useInvalidating((material: Material) => api().removeMaterial(material), [keys.sessions]);
 export const useSaveStatement = () =>

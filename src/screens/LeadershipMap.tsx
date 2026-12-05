@@ -1,6 +1,7 @@
-import { ArrowLeft, ArrowRight, Sprout, Star } from 'lucide-react';
-import { lazy, Suspense } from 'react';
+import { ArrowLeft, ArrowRight, Download, Sprout, Star } from 'lucide-react';
+import { lazy, Suspense, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useMe } from '../auth/AuthProvider';
 import { Page } from '../components/Shell';
 import { ICON, LoadError, Loading, PageTitle } from '../components/ui';
 import { strings } from '../content/strings';
@@ -8,6 +9,7 @@ import { useGates, useMapping, useSessions, useSettings, useStatements } from '.
 import type { Gate, Round } from '../data/types';
 import { formatDate, pad2, todayInIsrael } from '../lib/dates';
 import { formatAverage, formatChange, gateAverages, isEndRoundOpen, rankGates, scoreChange, type GateAverage } from '../lib/programme';
+import { downloadBlob } from '../lib/calendar';
 import { today as getToday } from '../lib/today';
 
 // The chart library is loaded only when a map is shown.
@@ -48,6 +50,8 @@ export function LeadershipMap() {
   const mapping = useMapping();
   const settings = useSettings();
   const sessions = useSessions();
+  const me = useMe();
+  const [imageState, setImageState] = useState<'idle' | 'busy' | 'failed'>('idle');
   const m = strings.map;
   const queries = [gates, statements, mapping, settings, sessions];
   const ready = gates.data && statements.data && mapping.data && settings.data && sessions.data;
@@ -64,6 +68,25 @@ export function LeadershipMap() {
     const at = mapping.data?.completedAt[round];
     return at ? formatDate(todayInIsrael(new Date(at))) : '';
   };
+
+  async function downloadImage() {
+    setImageState('busy');
+    try {
+      // Loaded on demand: most visits to the map never download it.
+      const { renderMapImage } = await import('../lib/mapImage');
+      const image = await renderMapImage({
+        name: me.displayName,
+        rounds: rounds.map(([round, label]) => ({ label, date: filledOn(round) })),
+        primary,
+        comparison: both ? start : undefined,
+        ranking,
+      });
+      downloadBlob(image, 'pisga-leadership-map.png');
+      setImageState('idle');
+    } catch {
+      setImageState('failed');
+    }
+  }
 
   return (
     <Page narrow footer={false}>
@@ -103,6 +126,17 @@ export function LeadershipMap() {
                   {m.end}
                 </span>
               </div>
+            )}
+            <div className="actions">
+              <button type="button" className="btn btn--secondary" disabled={imageState === 'busy'} onClick={() => void downloadImage()}>
+                <Download {...ICON} />
+                {m.downloadImage}
+              </button>
+            </div>
+            {imageState === 'failed' && (
+              <span className="field__error" role="alert">
+                {m.downloadImageFailed}
+              </span>
             )}
           </section>
 

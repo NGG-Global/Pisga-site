@@ -25,6 +25,7 @@ const AdminLayout = lazy(() => admin().then((m) => ({ default: m.AdminLayout }))
 const AdminSessions = lazy(() => admin().then((m) => ({ default: m.AdminSessions })));
 const AdminSessionEdit = lazy(() => admin().then((m) => ({ default: m.AdminSessionEdit })));
 const AdminMapping = lazy(() => admin().then((m) => ({ default: m.AdminMapping })));
+const AdminMaterials = lazy(() => admin().then((m) => ({ default: m.AdminMaterials })));
 const AdminJournal = lazy(() => admin().then((m) => ({ default: m.AdminJournal })));
 const AdminAdvisor = lazy(() => admin().then((m) => ({ default: m.AdminAdvisor })));
 
@@ -101,6 +102,7 @@ export function App() {
               <Route index element={<Navigate to="sessions" replace />} />
               <Route path="sessions" element={<AdminSessions />} />
               <Route path="sessions/:number" element={<AdminSessionEdit />} />
+              <Route path="materials" element={<AdminMaterials />} />
               <Route path="mapping" element={<AdminMapping />} />
               <Route path="journal" element={<AdminJournal />} />
               <Route path="advisor" element={<AdminAdvisor />} />

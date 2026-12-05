@@ -1,13 +1,14 @@
 import { useState, type FormEvent } from 'react';
 import { useParams } from 'react-router-dom';
-import { ArrowRight, FileText } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ICON, LoadError, Loading } from '../../components/ui';
 import { strings } from '../../content/strings';
-import { useGates, useRemoveMaterial, useSaveSession, useSessions, useUploadMaterial } from '../../data/hooks';
+import { useGates, useSaveSession, useSessions } from '../../data/hooks';
 import type { Gate, Session, SessionStatus } from '../../data/types';
 import { pad2 } from '../../lib/dates';
 import { errorText, SaveBar } from './AdminLayout';
+import { MaterialsManager } from './AdminMaterials';
 
 const clean = (value: string): string | null => (value.trim() === '' ? null : value.trim());
 
@@ -104,81 +105,6 @@ function DetailsForm({ session, gates }: { session: Session; gates: Gate[] }) {
   );
 }
 
-function MaterialsForm({ session }: { session: Session }) {
-  const a = strings.admin.session;
-  const upload = useUploadMaterial();
-  const remove = useRemoveMaterial();
-  const [title, setTitle] = useState('');
-  const [file, setFile] = useState<File | null>(null);
-  const [inputKey, setInputKey] = useState(0);
-  const [error, setError] = useState<string | null>(null);
-
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    if (!file || !title.trim()) return;
-    setError(null);
-    try {
-      await upload.mutateAsync({ sessionNumber: session.number, title: title.trim(), file });
-      setTitle('');
-      setFile(null);
-      setInputKey((k) => k + 1);
-    } catch (e) {
-      setError(errorText(e));
-    }
-  }
-
-  return (
-    <section className="card stack gap-5">
-      <h2 className="h3">{a.materials}</h2>
-      {session.materials.length === 0 ? (
-        <p className="small muted">{a.noMaterials}</p>
-      ) : (
-        <div className="rows">
-          {session.materials.map((m) => (
-            <div key={m.id} className="admin-row">
-              <FileText {...ICON} />
-              <span className="admin-row__text">
-                {m.title}
-                {m.fileExt && <span className="label ltr" style={{ alignSelf: 'flex-start' }}>{m.fileExt.toUpperCase()}</span>}
-              </span>
-              <button
-                type="button"
-                className="btn btn--secondary"
-                disabled={remove.isPending}
-                onClick={() => {
-                  if (window.confirm(a.removeConfirm(m.title))) remove.mutate(m, { onError: (e) => setError(errorText(e)) });
-                }}
-              >
-                {strings.common.remove}
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
-      <form className="stack gap-4" onSubmit={submit}>
-        <div className="form-grid form-grid--2">
-          <div className="field">
-            <label htmlFor="m-title">{a.materialTitle}</label>
-            <input id="m-title" className="input" value={title} onChange={(e) => setTitle(e.target.value)} />
-          </div>
-          <div className="field">
-            <label htmlFor="m-file">{a.materialFile}</label>
-            <input key={inputKey} id="m-file" className="input" style={{ paddingTop: 12 }} type="file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-          </div>
-        </div>
-        {error && (
-          <p className="note note--error" role="alert">
-            {error}
-          </p>
-        )}
-        <button type="submit" className="btn btn--secondary" style={{ alignSelf: 'flex-start' }} disabled={upload.isPending || !file || !title.trim()}>
-          {upload.isPending ? a.uploading : a.upload}
-        </button>
-      </form>
-    </section>
-  );
-}
-
 export function AdminSessionEdit() {
   const number = Number(useParams().number);
   const sessions = useSessions();
@@ -194,10 +120,13 @@ export function AdminSessionEdit() {
       {(sessions.isPending || gates.isPending) && <Loading />}
       {(sessions.isError || gates.isError) && <LoadError onRetry={() => void Promise.all([sessions.refetch(), gates.refetch()])} />}
       {sessions.data && !session && <p className="small muted">{strings.sessions.notFound}</p>}
-      {session && gates.data && (
+      {session && gates.data && sessions.data && (
         <>
           <DetailsForm key={`d-${session.number}`} session={session} gates={gates.data} />
-          <MaterialsForm session={session} />
+          <section className="card stack gap-5">
+            <h2 className="h3">{strings.admin.materials.heading}</h2>
+            <MaterialsManager sessions={sessions.data} fixedSession={session.number} />
+          </section>
         </>
       )}
     </>
