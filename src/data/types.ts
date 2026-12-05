@@ -26,8 +26,15 @@ export interface Material {
   id: string;
   sessionNumber: number;
   title: string;
-  storagePath: string;
+  /** "file": stored in the materials bucket. "link": an external https address. */
+  source: 'file' | 'link';
+  /** Set for files only. */
+  storagePath: string | null;
   fileExt: string | null;
+  /** Set for links only. */
+  url: string | null;
+  /** Participants and mentors see published materials only. */
+  published: boolean;
   sortOrder: number;
 }
 

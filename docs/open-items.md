@@ -62,8 +62,9 @@ That system draws four screens (login, home, my journey, advisor) and names thre
    with its progress, and afterwards the latest reflection not yet written.
 10. **"הוספה ליומן"** downloads an all-day calendar entry for the session (the programme has
     no timetable).
-11. **"חומרי למידה"** lists the documents of all sessions, filtered by session. The type
-    shown (מצגת, מסמך, סרטון, קובץ) is taken from the file extension.
+11. **"חומרי למידה"** lists the published materials of all sessions, filtered by session. The
+    type shown (מצגת, מסמך, סרטון, קישור, קובץ) is taken from the file extension, or for a
+    link from its address (see 37–41).
 12. **Profile** shows name, e-mail and role, links to the sessions and the project, and
     the sign-out button.
 13. **Screens without a drawing** (sessions, session page, materials, profile, questionnaire,
@@ -147,6 +148,24 @@ in content management; only the five scale labels are interface text.
     It is produced on the participant's device; nothing is sent to a server.
 31. A reflection question that participants have already answered cannot be removed, only
     reworded.
+
+### Learning materials (December 2026)
+
+37. **Files and links.** Staff add materials under `ניהול תוכן` → `חומרי למידה`, or on a
+    session's edit page. A material is an uploaded file or a link; every material belongs to
+    a session. Materials that are not tied to a session were not built.
+38. **Publishing.** Each material is published or a draft. Participants and mentors see
+    published materials only; staff see drafts, marked `טיוטה`, in content management only.
+    The add form publishes at once by default; the box can be cleared to keep a draft. The
+    same rule applies to stored files: a participant cannot download the file of a draft.
+39. **Links.** A link must be a full `https://` address, checked in the browser and by the
+    database. YouTube and Vimeo links are shown as videos, any other address as a link. Links
+    open in a new tab and are not embedded in the site, which keeps the content-security
+    policy unchanged and avoids third-party cookies inside the site.
+40. **File size.** The form refuses files over 50 MB and suggests a link instead. Supabase has
+    its own upload limit per project, which may be lower; it was not checked.
+41. **Removing** a material deletes its row and, for a file, the stored file. Hiding
+    (`הסתרה`) keeps both and only withdraws the material from participants.
 
 ### Advisor
 

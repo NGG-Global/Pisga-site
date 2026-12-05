@@ -19,6 +19,7 @@ each file into the SQL editor.
 | `…03_pisga_storage.sql` | Private bucket `pisga-materials` and its rules |
 | `…04_pisga_reference_data.sql` | The seven gates, twelve session rows, the two known statements, settings |
 | `20261203000001_pisga_mapping_2035.sql` | The questionnaire of December 2026: three statements per gate with the skill's name, the two chosen gates, the 21 statements and the questionnaire's texts. **Replaces the stored statements**; it stops without changing anything if participants have already answered |
+| `20261205000001_pisga_material_links.sql` | Learning materials as files or links, and publishing: participants see published materials only, and can download only the files of published materials. Materials already uploaded stay published |
 
 The scripts create nothing in `public` and touch no other app's objects. They were verified
 on a plain local PostgreSQL 16 (`npm run test:db`); they have not yet been run on Supabase.
@@ -71,13 +72,15 @@ The participant list is personal data. Keep it out of the repository (`.gitignor
 
 Sign in with a staff account and open `ניהול תוכן`:
 
-1. **מפגשים** — titles, dates, locations, speakers, documents.
-2. **שאלון המיפוי** — review the 21 statements and the texts loaded by the migration, then
+1. **מפגשים** — titles, dates, locations, speakers.
+2. **חומרי למידה** — files (presentations, documents) and links (videos and other pages) for
+   each session. Participants see a material only once it is published.
+3. **שאלון המיפוי** — review the 21 statements and the texts loaded by the migration, then
    publish. The questionnaire can be published only when all 21 statements and both closing
    questions are in place.
-3. **שאלות רפלקציה** — two to four questions per session. They become visible to
+4. **שאלות רפלקציה** — two to four questions per session. They become visible to
    participants on the session's date.
-4. **יועץ אישי** — texts only; the advisor stays switched off until it is implemented.
+5. **יועץ אישי** — texts only; the advisor stays switched off until it is implemented.
 
 ## 7. Who can read personal data
 

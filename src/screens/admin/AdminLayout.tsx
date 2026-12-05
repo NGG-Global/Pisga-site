@@ -9,6 +9,7 @@ export function AdminLayout() {
   const a = strings.admin;
   const tabs: Array<[string, string]> = [
     ['sessions', a.tabs.sessions],
+    ['materials', a.tabs.materials],
     ['mapping', a.tabs.mapping],
     ['journal', a.tabs.journal],
     ['advisor', a.tabs.advisor],
